@@ -37,6 +37,10 @@ clerk_issuer =
 clerk_public_key =
 clerk_authorized_parties =
 
+[Usage]
+; Maximum inclusive report period. USAGE_REPORT_MAX_DAYS takes precedence.
+report_max_days = 366
+
 
 # Doubts and suggestions email. Parsed by configs/paths.py.
 [Email]

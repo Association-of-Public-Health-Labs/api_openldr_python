@@ -88,16 +88,28 @@ def _admin_report(report, *, dashboard_filter=True, limit_default=None):
         return forbidden
     try:
         args = [reports.parse_period(request.args.getlist("interval_dates"))]
+        dashboard = reports.parse_dashboard(_single_argument("dashboard"))
+        if not dashboard_filter and dashboard is not None:
+            raise InvalidParameter("dashboard filter is not supported for this report")
         if limit_default is not None:
-            args.append(reports.parse_limit(request.args.get("limit"), limit_default))
+            args.append(reports.parse_limit(_single_argument("limit"), limit_default))
+        elif "limit" in request.args:
+            raise InvalidParameter("limit is not supported for this report")
         if dashboard_filter:
-            args.append(request.args.get("dashboard") or None)
+            args.append(dashboard)
         return report(*args)
     except InvalidParameter as exc:
         return _bad_request(str(exc))
-    except Exception:
-        logger.exception("Unhandled error on %s", request.path)
+    except Exception as exc:
+        logger.error("Unhandled error on %s (%s)", request.url_rule.rule, type(exc).__name__)
         return {"status": "error", "code": 500, "message": GENERIC_SERVER_ERROR}, 500
+
+
+def _single_argument(name):
+    values = request.args.getlist(name)
+    if len(values) > 1:
+        raise InvalidParameter(f"{name} must be supplied at most once")
+    return values[0] if values else None
 
 
 class UsageSummary(Resource):
@@ -113,7 +125,7 @@ class UsageSummary(Resource):
             in: query
             required: true
             type: string
-            description: Start and end date, YYYY-MM-DD,YYYY-MM-DD. The end date is included.
+            description: Inclusive UTC dates YYYY-MM-DD,YYYY-MM-DD, within 1753-01-01 and 9999-12-30. At most USAGE_REPORT_MAX_DAYS days (default 366). Summary also requires a valid previous period.
           - name: dashboard
             in: query
             required: false
@@ -139,7 +151,7 @@ class UsageSummary(Resource):
                     sessions:
                       type: integer
           400:
-            description: Missing or malformed interval_dates.
+            description: Invalid dates, excessive period, invalid or repeated dashboard, or unsupported filter.
           401:
             description: Invalid or missing token.
           403:
@@ -161,7 +173,7 @@ class UsageActiveUsersByMonth(Resource):
             in: query
             required: true
             type: string
-            description: Start and end date, YYYY-MM-DD,YYYY-MM-DD. The end date is included.
+            description: Inclusive UTC dates YYYY-MM-DD,YYYY-MM-DD, within 1753-01-01 and 9999-12-30. At most USAGE_REPORT_MAX_DAYS days (default 366). Summary also requires a valid previous period.
         responses:
           200:
             description: One row per year, month and dashboard.
@@ -179,7 +191,7 @@ class UsageActiveUsersByMonth(Resource):
                   active_users:
                     type: integer
           400:
-            description: Missing or malformed interval_dates.
+            description: Invalid dates, excessive period, invalid or repeated dashboard, or unsupported filter.
           401:
             description: Invalid or missing token.
           403:
@@ -201,7 +213,7 @@ class UsageByDashboard(Resource):
             in: query
             required: true
             type: string
-            description: Start and end date, YYYY-MM-DD,YYYY-MM-DD. The end date is included.
+            description: Inclusive UTC dates YYYY-MM-DD,YYYY-MM-DD, within 1753-01-01 and 9999-12-30. At most USAGE_REPORT_MAX_DAYS days (default 366). Summary also requires a valid previous period.
         responses:
           200:
             description: One row per dashboard with activity.
@@ -219,7 +231,7 @@ class UsageByDashboard(Resource):
                   sessions_per_user:
                     type: number
           400:
-            description: Missing or malformed interval_dates.
+            description: Invalid dates, excessive period, invalid or repeated dashboard, or unsupported filter.
           401:
             description: Invalid or missing token.
           403:
@@ -241,7 +253,7 @@ class UsageTopUsers(Resource):
             in: query
             required: true
             type: string
-            description: Start and end date, YYYY-MM-DD,YYYY-MM-DD. The end date is included.
+            description: Inclusive UTC dates YYYY-MM-DD,YYYY-MM-DD, within 1753-01-01 and 9999-12-30. At most USAGE_REPORT_MAX_DAYS days (default 366). Summary also requires a valid previous period.
           - name: dashboard
             in: query
             required: false
@@ -252,7 +264,9 @@ class UsageTopUsers(Resource):
             required: false
             type: integer
             default: 10
-            description: From 1 to 100.
+            minimum: 1
+            maximum: 100
+            description: From 1 to 100. Omitted or empty uses the default; repeated limits are rejected.
         responses:
           200:
             description: Users by sessions, highest first.
@@ -273,7 +287,7 @@ class UsageTopUsers(Resource):
                     type: string
                     format: date-time
           400:
-            description: Missing or malformed interval_dates, or invalid limit.
+            description: Invalid dates, excessive period, invalid or repeated dashboard/limit, or unsupported filter.
           401:
             description: Invalid or missing token.
           403:
@@ -295,7 +309,7 @@ class UsageTopPages(Resource):
             in: query
             required: true
             type: string
-            description: Start and end date, YYYY-MM-DD,YYYY-MM-DD. The end date is included.
+            description: Inclusive UTC dates YYYY-MM-DD,YYYY-MM-DD, within 1753-01-01 and 9999-12-30. At most USAGE_REPORT_MAX_DAYS days (default 366). Summary also requires a valid previous period.
           - name: dashboard
             in: query
             required: false
@@ -306,7 +320,9 @@ class UsageTopPages(Resource):
             required: false
             type: integer
             default: 5
-            description: From 1 to 100.
+            minimum: 1
+            maximum: 100
+            description: From 1 to 100. Omitted or empty uses the default; repeated limits are rejected.
         responses:
           200:
             description: Pages by views, highest first.
@@ -322,7 +338,7 @@ class UsageTopPages(Resource):
                   views:
                     type: integer
           400:
-            description: Missing or malformed interval_dates, or invalid limit.
+            description: Invalid dates, excessive period, invalid or repeated dashboard/limit, or unsupported filter.
           401:
             description: Invalid or missing token.
           403:
@@ -344,7 +360,7 @@ class UsagePatientAccess(Resource):
             in: query
             required: true
             type: string
-            description: Start and end date, YYYY-MM-DD,YYYY-MM-DD. The end date is included.
+            description: Inclusive UTC dates YYYY-MM-DD,YYYY-MM-DD, within 1753-01-01 and 9999-12-30. At most USAGE_REPORT_MAX_DAYS days (default 366). Summary also requires a valid previous period.
           - name: dashboard
             in: query
             required: false
@@ -368,7 +384,7 @@ class UsagePatientAccess(Resource):
                     type: string
                     format: date-time
           400:
-            description: Missing or malformed interval_dates.
+            description: Invalid dates, excessive period, invalid or repeated dashboard, or unsupported filter.
           401:
             description: Invalid or missing token.
           403:
@@ -432,7 +448,7 @@ class RecordAdminAudit(Resource):
 
         try:
             audit_id = record_admin_action(actor, action.strip(), target.strip(), payload.get("changes"))
-        except Exception:
-            logger.exception("Could not store admin audit entry")
+        except Exception as exc:
+            logger.error("Could not store admin audit entry (%s)", type(exc).__name__)
             return {"status": "error", "code": 500, "message": GENERIC_SERVER_ERROR}, 500
         return {"status": "ok", "id": audit_id}, 201

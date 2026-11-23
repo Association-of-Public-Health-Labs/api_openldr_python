@@ -1,5 +1,33 @@
 # Histórico de versões da OpenLDR API
 
+## 2.1.2 — validação e processamento dos relatórios de utilização
+
+- Os seis GET de utilização validam datas ISO estritas, limites de `DATETIME`
+  SQL Server, ordenação e duração inclusiva. O máximo é configurável, com 366
+  dias por omissão. Datas extremas e período anterior inválido devolvem 400
+  antes de consultar eventos, em vez de provocarem overflow ou erro SQL.
+- Dashboards desconhecidos/vazios, parâmetros repetidos e filtros não suportados
+  devolvem 400. `limit` aceita inteiros de 1 a 100 nos dois rankings; omitido ou
+  vazio conserva os defaults 10/5. Os dois relatórios agrupados não aceitam
+  `dashboard`, evitando ignorar silenciosamente esse filtro.
+- Contagens mensais, páginas e acessos a pacientes são agregadas na base.
+  Relatórios de sessões lêem só três colunas por lotes de 1 000 eventos e
+  mantêm estado por utilizador/dashboard. A regra de mais de 30 minutos,
+  o período anterior, desempates e totais são preservados, sem truncar eventos.
+- Falhas de visitas/acessos continuam toleradas; falhas de auditoria administrativa
+  devolvem 500. Os logs dessas falhas e dos relatórios guardam a classe do erro,
+  sem mensagens de excepção, SQL, parâmetros nem tracebacks.
+- Versão central/Swagger, parâmetros Swagger, exemplos de configuração, README
+  e [guia dos relatórios](docs/usage-reports.md) actualizados. Inclui regressões
+  e benchmark sintético reproduzível, sem ligações reais.
+
+Esta correcção PATCH conserva rotas e respostas válidas dentro dos limites
+documentados. Pedidos anteriormente tolerados com filtros ignorados ou períodos
+excessivos passam a 400; dividir períodos maiores ou rever explicitamente a
+configuração. Não altera a política de permissões nem acrescenta migrações SQL.
+A execução das consultas em SQL Server 2014 e a avaliação de planos/índices
+continuam na Etapa 4, antes de publicar em produção.
+
 ## 2.1.1 — transição segura das contas, em validação
 
 - A simulação da migração Clerk cruza `user_id`, papel e `is_active` com SQL,

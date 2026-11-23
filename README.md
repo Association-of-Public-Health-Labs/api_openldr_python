@@ -2,7 +2,7 @@
 
 A RESTful API for epidemiological and laboratory reporting, with endpoints for Tuberculosis (TB) GeneXpert, HIV Viral Load (VL), HIV EID, dictionary data, and user authentication.
 
-**Current code version: 2.1.1.** The release number and highlights are displayed in
+**Current code version: 2.1.2.** The release number and highlights are displayed in
 Swagger at `/apidocs/` and in `info.version` at `/apispec_1.json`. See the
 [changelog](CHANGELOG.md) for changes and compatibility notes. Production rollout
 requires SQL Server migration validation and application of the
@@ -166,7 +166,13 @@ The `/auth/clerk` endpoint handles the following Clerk events:
 The six GET reports and administrative audit require the verified Clerk
 `openldr.admin=true` claim in both modes; a local Admin role alone does not
 grant this access. GET reports require `interval_dates=start,end` with both
-dates included. In enforced mode, page views also require the body's dashboard
+dates included, in UTC, within `1753-01-01` and `9999-12-30`. The maximum is
+366 inclusive days by default, configurable with `USAGE_REPORT_MAX_DAYS` or
+`[Usage] report_max_days`; summary also requires its previous period to fit.
+Invalid/repeated filters return 400. Only rankings accept `limit` (1–100);
+monthly and per-dashboard grouped reports do not accept a dashboard filter.
+See the [usage report contract and validation guide](docs/usage-reports.md).
+In enforced mode, page views also require the body's dashboard
 and service accounts cannot write events. Tables must be provisioned using the
 [manual SQL script](tools/sql/2026-11-05-usage-tables.sql). See the
 [access matrices](docs/access-control.md) for the complete policy.

@@ -382,6 +382,14 @@ Key query builder helpers used across all modules:
   tools initialize only the users bind. Service names have at most 46 characters.
   Check renewed RS256 tokens with `tools.check_clerk_token --permissions` and
   verify SQL/HTTP access separately before activating enforcement.
+- Usage GET reports validate strict ISO dates against the SQL DATETIME range,
+  exclusive-end/previous-period bounds and a configurable inclusive maximum
+  (366 days by default; `USAGE_REPORT_MAX_DAYS` / `[Usage] report_max_days`).
+  Reject repeated/unsupported filters. Session reports project three columns,
+  fetch in 1000-row batches and preserve per-user/dashboard gaps across batches;
+  other usage counts aggregate in SQL. Never cap source events to satisfy a limit.
+  Preserve fail-open visit/patient tracking and fail-closed admin audit, with
+  exception-class-only logging. See [usage reports](docs/usage-reports.md).
 
 ## Running Locally
 
