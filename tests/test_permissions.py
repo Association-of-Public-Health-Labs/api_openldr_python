@@ -125,7 +125,7 @@ def test_flag_on_no_claim_is_403_and_bad_token_still_401(client, clerk_config, e
     assert get_vl(client, {"Authorization": "Bearer nope"})[0].status_code == 401
 
 
-def test_flag_on_no_claim_on_dict_endpoint_passes(clerk_config):
+def test_flag_on_no_claim_on_dict_endpoint_is_forbidden(clerk_config):
     probe = Flask(__name__)
     probe.config.update(PERMISSIONS_ENFORCED=True, SECRET_KEY="probe")
 
@@ -136,8 +136,8 @@ def test_flag_on_no_claim_on_dict_endpoint_passes(clerk_config):
 
     with patch.object(controller_helpers, "get_user_by_id_service", return_value=SimpleNamespace(role="vl")):
         response = probe.test_client().get("/dict/x/", headers=bearer())
-    assert response.status_code == 200
-    assert response.get_json() == {"user": "user_abc", "dashboards": []}
+    assert response.status_code == 403
+    assert response.get_json() == forbidden_response()[0]
 
 
 def test_flag_on_cached_report_without_dashboard_is_403(app, client, clerk_config, enforced, tmp_path, monkeypatch):

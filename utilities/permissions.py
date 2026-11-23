@@ -4,7 +4,8 @@ Per-dashboard permissions for API requests.
 Clerk session tokens carry an ``openldr`` claim, e.g.
 ``{"dashboards": ["vl", "tb"], "patientData": true, "admin": false}``. The gate in
 ``utilities.controller_helpers.authenticate_request`` turns it into ``g.permissions`` and, only when
-``PERMISSIONS_ENFORCED`` is on, rejects requests to a dashboard's endpoints that the user lacks.
+``PERMISSIONS_ENFORCED`` is on, authorizes requests independently of the stored legacy role.
+The caller's local account must still exist and be active.
 """
 import os
 from dataclasses import dataclass
@@ -15,12 +16,27 @@ from configs import paths
 
 KNOWN_DASHBOARDS = frozenset({"vl", "eid", "tb"})
 
-# Path prefix (with trailing slash, so ``/hivex/`` never matches) -> dashboard id.
+# Match whole path components; unassigned subdivisions have no implicit access.
 _DASHBOARD_PREFIXES = (
-    ("/hiv/vl/", "vl"),
-    ("/hiv/eid/", "eid"),
-    ("/tb/", "tb"),
+    ("/hiv/vl", "vl"),
+    ("/hiv/eid", "eid"),
+    ("/tb/gx", "tb"),
+    ("/tb/cultura", "tb"),
 )
+_READ_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+_SUGGESTION_DASHBOARDS = {
+    "/hiv/send-suggestion": frozenset({"vl", "eid"}),
+    "/hiv/vl/send-suggestion": frozenset({"vl"}),
+    "/hiv/eid/send-suggestion": frozenset({"eid"}),
+    "/tb/send-suggestion": frozenset({"tb"}),
+    "/tb/gx/send-suggestion": frozenset({"tb"}),
+    "/tb/cultura/send-suggestion": frozenset({"tb"}),
+}
+_ADMIN_REPORT_PATHS = frozenset({
+    "/usage/summary", "/usage/active_users_by_month", "/usage/by_dashboard",
+    "/usage/top_users", "/usage/top_pages", "/usage/patient_access",
+})
+_TB_FACILITY_PREFIXES = ("/tb/gx/facilities/", "/tb/gx/laboratories/")
 
 
 @dataclass(frozen=True)
@@ -49,7 +65,7 @@ def service_account_names():
 
 
 def parse_claim(claims):
-    """The ``openldr`` claim as Permissions. Any malformed shape gives no permissions, never an error."""
+    """Parse ``openldr`` capabilities independently; malformed values never grant their capability."""
     section = claims.get("openldr") if isinstance(claims, dict) else None
     if not isinstance(section, dict):
         return NO_PERMISSIONS
@@ -70,7 +86,8 @@ def permissions_for_token(claims):
     """
     Clerk tokens carry ``iss`` and are read through ``parse_claim``. API tokens (HS256) have no
     ``iss`` and can't forge it without our secret: the signed ``user_name`` of a listed service
-    account gets every dashboard (no patient rows, no admin); any other API token gets nothing.
+    account is a service candidate (no patient rows, no admin); the controller additionally binds
+    it to its active ``svc-NAME`` row. Any other API token gets no permissions.
     """
     if not isinstance(claims, dict):
         return NO_PERMISSIONS
@@ -85,9 +102,63 @@ def permissions_for_token(claims):
 def dashboard_for_path(path):
     """The dashboard that owns a request path, or None for paths outside the three dashboards."""
     for prefix, dashboard in _DASHBOARD_PREFIXES:
-        if path.startswith(prefix):
+        if path == prefix or path.startswith(prefix + "/"):
             return dashboard
+    if path.rstrip("/") == "/tb/send-suggestion":
+        return "tb"
     return None
+
+
+def _values(args, name):
+    """Non-empty query values, whether represented as strings or lists."""
+    raw = args.get(name)
+    items = raw if isinstance(raw, (list, tuple)) else [raw]
+    return [str(value).strip() for value in items if value is not None and str(value).strip()]
+
+
+def is_patient_request(path, args):
+    """Shared authorization/audit classification, including TB health-facility drill-downs."""
+    if "patients" in path.strip("/").split("/"):
+        return True
+    if not path.startswith(_TB_FACILITY_PREFIXES):
+        return False
+    if _values(args, "health_facility"):
+        return True
+    return (
+        "health_facility" in [value.lower() for value in _values(args, "facility_type")]
+        and not _values(args, "province") and not _values(args, "district")
+    )
+
+
+def claim_allows_request(permissions, path, method, query_args):
+    """Explicit route/method policy for the enforced mode; unknown namespaces fail closed.
+
+    Shared dictionaries require any assigned dashboard. Suggestions and page views are human
+    writes; the controllers also validate their body. Service tokens only read reports and
+    dictionaries. Admin and patient access are independent capabilities.
+    """
+    route = path.rstrip("/")
+    if route in _ADMIN_REPORT_PATHS:
+        return method in _READ_METHODS and permissions.admin and not permissions.service
+    if route == "/admin/audit":
+        return method == "POST" and permissions.admin and not permissions.service
+    if route == "/usage/events":
+        return method == "POST" and bool(permissions.dashboards) and not permissions.service
+    if route in _SUGGESTION_DASHBOARDS:
+        return (
+            method == "POST" and not permissions.service
+            and bool(permissions.dashboards & _SUGGESTION_DASHBOARDS[route])
+        )
+    if method not in _READ_METHODS:
+        return False
+    if route == "/dict" or route.startswith("/dict/"):
+        return bool(permissions.dashboards)
+    dashboard = dashboard_for_path(path)
+    if dashboard is None or dashboard not in permissions.dashboards:
+        return False
+    if is_patient_request(path, query_args):
+        return permissions.patient_data and not permissions.service
+    return True
 
 
 def current_permissions():

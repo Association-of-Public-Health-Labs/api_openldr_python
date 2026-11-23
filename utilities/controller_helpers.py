@@ -44,7 +44,7 @@ import logging
 from db.database import db
 from utilities import report_cache
 from utilities.permissions import (
-    dashboard_for_path,
+    claim_allows_request,
     forbidden_response as permission_forbidden_response,
     permissions_enforced,
     permissions_for_token,
@@ -159,9 +159,10 @@ def _authorizes_itself(path):
 
 def authenticate_request():
     """
-    Verify the JWT, resolve its subject's persisted role and authorize the route.
-    Populate ``session['user_info']`` only after authorization. Missing local
-    accounts and unassigned/unknown roles fail closed, before any report/cache.
+    Verify the JWT and active local account, then apply the selected authorization policy.
+    With enforcement on, verified Clerk claims (or a bound service identity) govern access;
+    otherwise the stored role governs. Check before any report/cache and populate context
+    only after authorization.
 
     Returns
     -------
@@ -172,6 +173,7 @@ def authenticate_request():
         returned from the endpoint.
     """
     session.pop("user_info", None)
+    g.pop("permissions", None)
     token = get_token(request)
 
     try:
@@ -180,8 +182,7 @@ def authenticate_request():
         logger.warning("Rejected token on %s (%s)", _request_route(), type(exc).__name__)
         return None, unauthorized_response()
 
-    # The verified subject identifies the account; custom claims cannot select
-    # another user's persisted permissions or retain a revoked role.
+    # Only the verified subject selects the local account, regardless of the permission mode.
     user_id = token_payload.get("sub")
     if not isinstance(user_id, str) or not user_id:
         return None, unauthorized_response()
@@ -194,32 +195,32 @@ def authenticate_request():
     if user is None:
         return None, unauthorized_response()
     role = user.role
-    # Usage tracking and the admin reports belong to no dashboard: their controllers check the
-    # body's dashboard or the admin claim themselves, so the stored-role path policy skips them.
-    if not _authorizes_itself(request.path):
-        if not role_can_access_path(role, request.path):
-            return None, forbidden_response()
-        if role != "Admin" and request.method not in {"GET", "HEAD", "OPTIONS"}:
-            suggestion_paths = {
-                "/hiv/send-suggestion", "/hiv/vl/send-suggestion", "/hiv/eid/send-suggestion",
-                "/tb/send-suggestion", "/tb/gx/send-suggestion", "/tb/cultura/send-suggestion",
-            }
-            if request.method != "POST" or request.path.rstrip("/") not in suggestion_paths:
-                return None, forbidden_response()
-    # Preserve the existing restriction on identifiable patient searches.
-    if "patients" in request.path.strip("/").split("/") and role != "Admin":
-        return None, forbidden_response()
-
-    # Clerk-claim permissions (dashboards, patientData, admin); only enforced with PERMISSIONS_ENFORCED.
-    g.permissions = permissions_for_token(token_payload)
+    permissions = permissions_for_token(token_payload)
     if permissions_enforced():
-        # An API token (no ``iss``) is accepted only for a listed service account.
-        if not token_payload.get("iss") and not g.permissions.service:
-            return None, unauthorized_response()
-        dashboard = dashboard_for_path(request.path)
-        if dashboard is not None and dashboard not in g.permissions.dashboards:
+        if not token_payload.get("iss"):
+            # An allowlisted name alone cannot convert an old personal JWT into a service token.
+            name = token_payload.get("user_name")
+            if (not permissions.service or user_id != f"svc-{name}"
+                    or user.user_name != name):
+                return None, unauthorized_response()
+        if not claim_allows_request(permissions, request.path, request.method, dict(request.args.lists())):
             return None, permission_forbidden_response()
+    else:
+        # Legacy mode retains the persisted-role restrictions, including patients and writes.
+        if not _authorizes_itself(request.path):
+            if not role_can_access_path(role, request.path):
+                return None, forbidden_response()
+            if role != "Admin" and request.method not in {"GET", "HEAD", "OPTIONS"}:
+                suggestion_paths = {
+                    "/hiv/send-suggestion", "/hiv/vl/send-suggestion", "/hiv/eid/send-suggestion",
+                    "/tb/send-suggestion", "/tb/gx/send-suggestion", "/tb/cultura/send-suggestion",
+                }
+                if request.method != "POST" or request.path.rstrip("/") not in suggestion_paths:
+                    return None, forbidden_response()
+        if "patients" in request.path.strip("/").split("/") and role != "Admin":
+            return None, forbidden_response()
 
+    g.permissions = permissions
     user_info = get_user_token_info(token_payload)
     user_info.update(user_id=user_id, role=role)
     session["user_info"] = user_info
@@ -231,7 +232,7 @@ def forbidden_response():
 
 
 def authenticated_resource_method(method):
-    """Apply the same verified, persisted role policy to shared dictionaries."""
+    """Apply the selected authorization policy to shared dictionaries."""
     @wraps(method)
     def wrapped(*args, **kwargs):
         _, error = authenticate_request()
@@ -338,7 +339,7 @@ def run_reporting_endpoint(parse_fn, service_fn):
     """
     Execute the standard pipeline shared by every reporting endpoint.
 
-    1. Authenticate and authorize using the current database role, then populate the session.
+    1. Verify the active account and selected permission policy, then populate the session.
     2. Serve a dashboard default report ("last 12 months") from the shared
        report cache when it holds a fresh copy (see ``utilities/report_cache.py``).
     3. Parse the request arguments via ``parse_fn``.

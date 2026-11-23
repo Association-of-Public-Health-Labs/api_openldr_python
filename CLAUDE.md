@@ -352,19 +352,25 @@ Key query builder helpers used across all modules:
   Svix verification, always creating `global` (all three dashboards, no patient data;
   owner decision 2026-11-20). Do not introduce request
   fields or a generic flag that bypass the public service's Admin check.
-- Reporting and dictionary access checks the verified JWT `sub` against the
-  current persisted role on every request, before reading the report cache.
+- Reporting and dictionary access resolves the verified JWT `sub` to an active
+  local account on every request, before reading the report cache.
   Use `run_reporting_endpoint` for reports and the authenticated resource
   decorator for dictionaries; a path-policy helper alone is not an HTTP gate.
-  Do not elevate legacy stored roles through normalisation at request time.
-  Preserve Admin restrictions on patients and privileged facility drill-downs.
+  With enforcement off, preserve the stored-role policy and Admin restrictions
+  on patients and privileged facility drill-downs; never normalize roles to elevate them.
 - `/usage/*` and `/admin/audit` skip the stored-role path policy (they belong to no
   dashboard): their controllers check the event's dashboard or the Clerk `admin` claim.
-  The patient rule still applies. Service accounts (`tools/create_service_account.py`,
+  This legacy exemption applies only with enforcement off. Service accounts (`tools/create_service_account.py`,
   `svc-NAME`, listed in `API_SERVICE_ACCOUNTS`) are stored with role `global`: read-only
   reports, never patients or usage reports.
-- Clerk-claim permissions (`utilities/permissions.py`) are checked after the stored role,
-  only with `PERMISSIONS_ENFORCED=1`.
+- With `PERMISSIONS_ENFORCED=1`, `claim_allows_request` in `utilities/permissions.py`
+  governs access independently of the stored role. Patient rows require the
+  dashboard and `patientData`; usage reports/audit require `admin`. Dictionaries
+  require any dashboard; human suggestions follow their dashboard/family.
+  Service JWTs must match the active `svc-NAME` row and listed username and only
+  read reports/dictionaries (no patients, suggestions, events or admin writes).
+  Unknown namespaces fail closed; use the shared `is_patient_request` for both
+  authorization and access logging. `/auth` user management returns 410 in this mode.
 - Clerk profile sync must preserve the local role/password. Administrative role
   updates may omit both password fields to retain the existing hash. See the
   [role access matrix](docs/access-control.md) for routes and rollout requirements.

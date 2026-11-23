@@ -3,7 +3,7 @@ import logging
 
 from db.database import db
 from usage.models import AdminAuditLog, PatientAccessLog, UsageEvent
-from utilities.permissions import dashboard_for_path
+from utilities.permissions import dashboard_for_path, is_patient_request
 
 logger = logging.getLogger(__name__)
 
@@ -23,34 +23,6 @@ def record_page_view(user_id, dashboard, page):
     except Exception:
         db.session.rollback()
         logger.exception("Could not record page view for dashboard %s", dashboard)
-
-
-_TB_FACILITY_PREFIXES = ("/tb/gx/facilities/", "/tb/gx/laboratories/")
-
-
-def _values(args, name):
-    """Non-empty string values of a query parameter. ``args`` may hold plain values or lists of them."""
-    raw = args.get(name)
-    if raw is None:
-        return []
-    items = raw if isinstance(raw, (list, tuple)) else [raw]
-    return [str(v).strip() for v in items if v is not None and str(v).strip()]
-
-
-def is_patient_request(path, args):
-    """
-    True when the endpoint returns patient rows: a ``/patients/`` route, or a TB facilities/laboratories
-    route in its health-facility branch (a truthy ``health_facility``, or ``facility_type=health_facility``
-    with no ``province`` and no ``district``; see docs/2026-11-05-role-check-audit.md).
-    """
-    if "/patients/" in path:
-        return True
-    if not path.startswith(_TB_FACILITY_PREFIXES):
-        return False
-    if _values(args, "health_facility"):
-        return True
-    facility_type = [v.lower() for v in _values(args, "facility_type")]
-    return "health_facility" in facility_type and not _values(args, "province") and not _values(args, "district")
 
 
 def count_rows(result):

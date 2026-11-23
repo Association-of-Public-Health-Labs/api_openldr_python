@@ -9,16 +9,28 @@ swagger_template = {
         "description": (
             "OpenLDR epidemiological and laboratory reporting API."
             f"\n\n## What's new in {API_VERSION}\n\n"
-            "- Dashboard access uses persisted roles: vl, dpi, tb_gx, tb_cl and ad. "
-            "The global role reads all report subdivisions; Admin manages users "
-            "and retains privileged patient access. Shared dictionaries require "
-            "an assigned dashboard role. See docs/access-control.md.\n"
-            "- Local login uses username or email and a bcrypt-verified password. "
-            "Clerk token authentication remains supported.\n"
+            "- With PERMISSIONS_ENFORCED=1, verified Clerk openldr claims govern "
+            "dashboards (vl, eid, tb), patientData and admin independently of the "
+            "stored role. The local account must exist and be active on every "
+            "request, before queries or cache. Missing permissions give no access. "
+            "With enforcement off, persisted dashboard roles remain authoritative. "
+            "See docs/access-control.md for both access matrices.\n"
+            "- Enforced patient searches and TB patient drill-downs require the "
+            "dashboard and patientData=true. Shared dictionaries require any "
+            "dashboard; human suggestions follow their dashboard/family.\n"
+            "- In enforced mode, local password login accepts only configured "
+            "service accounts (API_SERVICE_ACCOUNTS, svc-NAME). Their tokens only "
+            "read reports and dictionaries, never patients, suggestions, events "
+            "or admin operations. Legacy mode keeps local username/email login.\n"
+            "- Eight usage/audit endpoints are available: POST /usage/events, "
+            "six GET /usage reports and POST /admin/audit. Admin reports and "
+            "audit require the verified Clerk admin=true claim in both modes. "
+            "In enforced mode, /auth/users, /auth/create, /auth/update and "
+            "/auth/delete return HTTP 410; user management belongs to Clerk.\n"
             "- User removal now deactivates the account, preserving its row and "
             "audit history. Repeated removal preserves the first timestamp. "
             "Inactive accounts cannot log in; previously issued API and Clerk "
-            "JWTs are refused on the next protected request after deactivation "
+            "JWTs are refused on the next protected data request after deactivation "
             "is committed. See docs/user-deactivation.md.\n"
             "- Reporting and dictionary errors use real HTTP status codes. "
             "5xx bodies contain only status, code and the generic message "
@@ -27,7 +39,9 @@ swagger_template = {
             "- Reporting diagnostics use route patterns, HTTP codes and exception "
             "classes without patient details, query values or tracebacks. "
             "See docs/patient-log-privacy.md.\n\n"
-            "See CHANGELOG.md for release compatibility and deployment requirements."
+            "Clerk permission changes require a renewed token; local deactivation "
+            "takes effect on the next request. See CHANGELOG.md for release "
+            "compatibility and deployment requirements."
         ),
         "version": API_VERSION,
     },
@@ -173,7 +187,7 @@ swagger_template = {
             "in": "body",
             "schema": {"$ref": "#/definitions/user_deletion"},
             "required": True,
-            "description": "The user_id of the account to deactivate (active Admin only). Preserves the account and audit history; repeated removal does not change the first deactivation timestamp.",
+            "description": "Legacy mode: the user_id of the account to deactivate (active Admin only). Preserves the account and audit history; repeated removal does not change the first timestamp. With PERMISSIONS_ENFORCED=1 the operation returns HTTP 410.",
         },
         "UserCreateParameters": {
             "name": "create",
@@ -683,7 +697,7 @@ swagger_template = {
         "user_login": {
             "type": "object",
             "required": ["password"],
-            "description": "Provide username or email and the local password. When both identifiers are supplied they must match the same unique account. Ambiguous identifiers return HTTP 401. Clerk token authentication is independent.",
+            "description": "Legacy mode: provide username or email and the local password; both identifiers must match the same unique account and ambiguous identifiers return HTTP 401. With PERMISSIONS_ENFORCED=1, only configured service usernames (API_SERVICE_ACCOUNTS) with their secret can log in. Human users use Clerk session tokens. Inactive accounts receive the same generic HTTP 401 as invalid credentials.",
             "properties": {
                 "username": {
                     "type": "string",
