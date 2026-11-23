@@ -28,8 +28,19 @@ positive number; a large or negative value means this host's clock is off
 (Windows: ``w32tm /query /status``).
 
 Exit code 0 = verified, 1 = rejected.
+
+Before enabling PERMISSIONS_ENFORCED, also check the openldr claim and expected
+capabilities in a freshly renewed session token:
+
+    python -m tools.check_clerk_token token.txt --permissions --require-dashboard vl
+    python -m tools.check_clerk_token token.txt --permissions --require-admin
+
+--require-patient-data checks that independent capability. Permission preflight
+requires a verified RS256 Clerk session; it does not query SQL or prove HTTP access.
+See docs/permissions-rollout.md. Argument errors exit with code 2.
 """
 
+import argparse
 import codecs
 import sys
 import time
@@ -37,6 +48,8 @@ import time
 import jwt
 
 from configs import paths
+from tools.permission_readiness import permission_issues
+from utilities.permissions import KNOWN_DASHBOARDS, parse_claim
 from utilities.token_verification import TokenVerificationError, verify_bearer_token
 
 SHOWN_CLAIMS = ["iss", "sub", "azp", "iat", "exp"]
@@ -69,9 +82,15 @@ def _print_clock_offset(token):
 
 
 def main(argv=None, stdin=sys.stdin):
-    argv = list(argv or [])
-    if len(argv) == 1:
-        token = _clean(_read_token_file(argv[0]))
+    parser = argparse.ArgumentParser(description="Verify a Clerk JWT without printing it.")
+    parser.add_argument("file", nargs="?")
+    parser.add_argument("--permissions", action="store_true", help="validate the complete openldr claim")
+    parser.add_argument("--require-dashboard", action="append", default=[], choices=sorted(KNOWN_DASHBOARDS))
+    parser.add_argument("--require-patient-data", action="store_true")
+    parser.add_argument("--require-admin", action="store_true")
+    args = parser.parse_args(list(argv or []))
+    if args.file:
+        token = _clean(_read_token_file(args.file))
     else:
         token = _clean(stdin.read())
 
@@ -89,6 +108,24 @@ def main(argv=None, stdin=sys.stdin):
     print("VERIFIED")
     for name in SHOWN_CLAIMS:
         print(f"  {name}: {claims.get(name)}")
+    if args.permissions or args.require_dashboard or args.require_patient_data or args.require_admin:
+        issues = list(permission_issues(claims.get("openldr")))
+        if jwt.get_unverified_header(token).get("alg") != "RS256" or not claims.get("iss"):
+            issues.append("clerk_session_required")
+        permissions = parse_claim(claims)
+        if any(d not in permissions.dashboards for d in args.require_dashboard):
+            issues.append("required_dashboard_missing")
+        if args.require_patient_data and not permissions.patient_data:
+            issues.append("patientData_required")
+        if args.require_admin and not permissions.admin:
+            issues.append("admin_required")
+        if issues:
+            print("PERMISSIONS REJECTED: " + ", ".join(issues))
+            return 1
+        print("PERMISSIONS VERIFIED")
+        print(f"  dashboards: {','.join(sorted(permissions.dashboards)) or '-'}")
+        print(f"  patientData: {permissions.patient_data}; admin: {permissions.admin}")
+        print("Verify local account state and HTTP access separately before activation.")
     return 0
 
 

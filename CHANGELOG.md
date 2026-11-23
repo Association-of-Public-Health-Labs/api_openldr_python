@@ -1,5 +1,30 @@
 # Histórico de versões da OpenLDR API
 
+## 2.1.1 — transição segura das contas, em validação
+
+- A simulação da migração Clerk cruza `user_id`, papel e `is_active` com SQL,
+  identificando contas ausentes/inactivas, papéis legados e permissões parciais.
+  Não modifica SQL nem reactiva contas. A aplicação exige `--apply` explícito.
+- Qualquer chave de permissão existente impede a atribuição inicial automática.
+  Reaplicar conserva restrições, valores `false` e dashboards vazios; metadados
+  parciais ou inválidos exigem revisão. Metadados alheios às permissões são preservados.
+- Administração exige email principal verificado e único no inventário Clerk.
+  `--grant-admin` permite simular uma reparação explícita; contas ausentes,
+  inactivas ou bloqueadas não recebem permissões. Antes de cada PATCH, a ferramenta
+  relê a conta Clerk e recusa alterações de permissões entretanto observadas.
+- A verificação de JWT ganha `--permissions` e verificações de dashboard,
+  `patientData` e `admin`, sempre após validar a assinatura Clerk RS256.
+  A verificação do token não substitui os testes HTTP nem a consulta do estado SQL.
+- Nomes de serviço têm no máximo 46 caracteres, respeitando `user_id NVARCHAR(50)`.
+  As ferramentas inicializam apenas a ligação `users`, sem arrancar a API completa.
+
+O incremento PATCH corrige as ferramentas de transição sem alterar rotas, política
+de acesso, configurações reais ou schema. A versão central actualiza também o
+Swagger. O [roteiro operacional](docs/permissions-rollout.md) documenta a simulação,
+gestão substituta, auditoria, renovação de tokens e ordem de publicação. Migrações
+SQL validadas e aplicadas precedem a API; a activação exige claims e fluxos de
+gestão verificados em teste. A aplicação às contas reais é uma operação separada.
+
 ## 2.1.0 — autorização coerente em validação
 
 ### Alterações

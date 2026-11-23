@@ -1,3 +1,5 @@
+from copy import deepcopy
+
 from tools import migrate_permissions as mp
 
 
@@ -5,13 +7,18 @@ def clerk_user(user_id, email, public_metadata=None):
     return {
         "id": user_id,
         "primary_email_address_id": f"idn_{user_id}",
-        "email_addresses": [{"id": f"idn_{user_id}", "email_address": email}],
-        "public_metadata": public_metadata or {},
+        "email_addresses": [{"id": f"idn_{user_id}", "email_address": email,
+                             "verification": {"status": "verified"}}],
+        "public_metadata": {} if public_metadata is None else public_metadata,
     }
 
 
 def plan(users, roles=None, admins=()):
-    return mp.plan_changes(users, roles or {}, set(admins))
+    return mp.plan_changes(users, accounts(users, roles), set(admins))
+
+
+def accounts(users, roles=None):
+    return {u["id"]: mp.LocalAccount((roles or {}).get(u["id"], "global"), True) for u in users}
 
 
 def test_every_user_gets_all_three_dashboards():
@@ -32,11 +39,10 @@ def test_admin_only_for_listed_emails_case_insensitive():
     assert admins == {"u1": True, "u2": False}
 
 
-def test_other_public_metadata_keys_are_preserved():
-    [change] = plan([clerk_user("u1", "a@x.org", {"locale": "pt", "admin": "junk"})])
-    assert change.public_metadata["locale"] == "pt"
+def test_only_managed_keys_are_in_the_patch():
+    [change] = plan([clerk_user("u1", "a@x.org", {"locale": "pt"})])
     assert change.public_metadata["admin"] is False
-    assert set(change.public_metadata) == {"locale", "dashboards", "patientData", "admin"}
+    assert set(change.public_metadata) == {"dashboards", "patientData", "admin"}
 
 
 def test_user_with_dashboards_is_skipped():
@@ -68,9 +74,11 @@ def test_malformed_users_are_those_with_dashboards_but_not_all_three_keys():
 def test_grant_admin_keeps_other_keys_and_skips_unmigrated():
     migrated = clerk_user("u1", "A@x.org", {"locale": "pt", "dashboards": ["vl"], "patientData": True, "admin": False})
     fresh = clerk_user("u2", "b@x.org")
-    [change] = mp.plan_grants([migrated, fresh], {"a@x.org", "b@x.org"})
+    users = [migrated, fresh]
+    [change] = mp.plan_grants(users, accounts(users), {"a@x.org", "b@x.org"})
     assert change.user_id == "u1"
-    assert change.public_metadata == {"locale": "pt", "dashboards": ["vl"], "patientData": True, "admin": True}
+    assert change.public_metadata == {"admin": True}
+    assert change.expected_permissions == {"dashboards": ["vl"], "patientData": True, "admin": False}
 
 
 def test_read_admins_file_ignores_blanks_and_comments(tmp_path):
@@ -89,20 +97,28 @@ class FakeResponse:
 
 class FakeHttp:
     def __init__(self, users, fail_ids=()):
-        self.users, self.fail_ids = users, set(fail_ids)
+        self.users, self.fail_ids = deepcopy(users), set(fail_ids)
         self.gets, self.patches = [], []
 
     def get(self, url, headers=None, params=None, **kw):
+        if params is None:
+            user = next((u for u in self.users if u["id"] == url.split("/")[-1]), None)
+            return FakeResponse(200 if user else 404, deepcopy(user))
         self.gets.append(params["offset"])
-        return FakeResponse(200, self.users[params["offset"]: params["offset"] + params["limit"]])
+        return FakeResponse(200, deepcopy(self.users[params["offset"]: params["offset"] + params["limit"]]))
 
     def patch(self, url, headers=None, json=None, **kw):
         self.patches.append((url, json))
-        return FakeResponse(500 if url.split("/")[-2] in self.fail_ids else 200, {})
+        uid = url.split("/")[-2]
+        if uid in self.fail_ids:
+            return FakeResponse(500, {})
+        user = next(u for u in self.users if u["id"] == uid)
+        user["public_metadata"].update(deepcopy(json["public_metadata"]))
+        return FakeResponse(200, deepcopy(user))
 
 
 def run(http, apply, roles=None, admins=(), page_size=2):
-    return mp.run(http, "https://clerk.test/v1", "sk_secret", roles or {}, set(admins), apply, page_size=page_size)
+    return mp.run(http, "https://clerk.test/v1", "sk_secret", accounts(http.users, roles), set(admins), apply, page_size=page_size)
 
 
 def test_fetch_all_users_pages_until_a_short_page():
@@ -152,7 +168,7 @@ def test_dry_run_lists_who_gets_admin_and_patient_data(capsys):
 
 def test_malformed_users_are_warned_and_never_written(capsys):
     http = FakeHttp([clerk_user("u1", "half@x.org", {"dashboards": ["vl"]}), clerk_user("u2", "new@x.org")])
-    assert run(http, apply=True) == 0
+    assert run(http, apply=True) == 3
     assert [url.split("/")[-2] for url, _ in http.patches] == ["u2"]
     assert "half@x.org" in capsys.readouterr().out
 
@@ -161,13 +177,24 @@ def test_grant_admin_writes_only_that_user_with_other_keys_untouched():
     migrated = clerk_user("u1", "a@x.org", {"dashboards": ["tb"], "patientData": True, "admin": False})
     other = clerk_user("u2", "b@x.org", {"dashboards": ["tb"], "patientData": False, "admin": False})
     http = FakeHttp([migrated, other])
-    assert mp.run(http, "https://clerk.test/v1", "sk_secret", {}, set(), True, page_size=5, grant_emails=["a@x.org"]) == 0
+    assert mp.run(http, "https://clerk.test/v1", "sk_secret", accounts(http.users), set(), True, page_size=5, grant_emails=["a@x.org"]) == 0
     [(url, body)] = http.patches
     assert url.endswith("/users/u1/metadata")
-    assert body == {"public_metadata": {"dashboards": ["tb"], "patientData": True, "admin": True}}
+    assert body == {"public_metadata": {"admin": True}}
+    assert http.users[0]["public_metadata"]["dashboards"] == ["tb"]
 
 
-def test_grant_admin_needs_apply(capsys):
-    import pytest
-    with pytest.raises(SystemExit):
-        mp.main(["--admins", "x.txt", "--grant-admin", "a@x.org"])
+def test_cli_grant_admin_can_be_previewed_without_apply(monkeypatch, tmp_path):
+    import requests
+    from configs import paths
+    users = [clerk_user("u1", "a@x.org", {"dashboards": ["vl"], "patientData": False, "admin": False})]
+    http = FakeHttp(users)
+    admins = tmp_path / "admins.txt"
+    admins.write_text("")
+    monkeypatch.setattr(paths, "CLERK_API_URL", "https://clerk.test/v1")
+    monkeypatch.setattr(paths, "CLERK_SECRET_KEY", "sk_secret")
+    monkeypatch.setattr(mp, "load_db_accounts", lambda environment: accounts(users))
+    monkeypatch.setattr(requests, "get", http.get)
+    monkeypatch.setattr(requests, "patch", http.patch)
+    assert mp.main(["--admins", str(admins), "--grant-admin", "a@x.org"]) == 0
+    assert http.patches == []

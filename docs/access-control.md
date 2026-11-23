@@ -145,7 +145,9 @@ Contas novas do Clerk recebem `global` (decisão de 2026-11-20): todos os
 utilizadores vêem os painéis de CV, DPI e TB, sem dados de pacientes. Admin pode
 depois restringir a uma subdivisão. Eventos assinados `user.updated`
 actualizam o perfil, preservando o papel e a password administrados localmente.
-Metadados Clerk não podem atribuir `Admin` ou mudar uma subdivisão.
+Metadados de perfil não podem atribuir o papel SQL `Admin` nem mudar a subdivisão
+persistida. No modo activo, as capacidades Clerk administradas pelo backend
+continuam a ser a fonte de autorização, conforme a matriz acima.
 
 ## Login local e Clerk
 
@@ -178,7 +180,9 @@ Para a política activa, preparar claims `openldr` e renovar os tokens; validar
 contas activas com papéis SQL diferentes, acesso permitido/proibido e pacientes
 com/sem `patientData`. Confirmar serviços e o fluxo substituto de gestão antes
 de activar a opção que retira os endpoints antigos. A migração operacional
-Clerk e a validação SQL Server fazem parte das etapas seguintes do
+Clerk segue agora o [roteiro de transição de contas](permissions-rollout.md),
+incluindo simulação, preservação de restrições, verificação de claims e gestão
+substituta. A validação SQL Server continua na Etapa 4 do
 [plano de actualização](update-plan-2026-11.md).
 
 Novos controladores de relatórios e dicionários devem usar
