@@ -2,7 +2,7 @@
 
 A RESTful API for epidemiological and laboratory reporting, with endpoints for Tuberculosis (TB) GeneXpert, HIV Viral Load (VL), HIV EID, dictionary data, and user authentication.
 
-**Current code version: 2.1.0.** The release number and highlights are displayed in
+**Current code version: 2.1.1.** The release number and highlights are displayed in
 Swagger at `/apidocs/` and in `info.version` at `/apispec_1.json`. See the
 [changelog](CHANGELOG.md) for changes and compatibility notes. Production rollout
 requires SQL Server migration validation and application of the
@@ -26,6 +26,7 @@ the new API version; see the [deployment guide](docs/user-deactivation.md).
 - [Pagination](#pagination)
 - [Authentication](#authentication)
 - [Dashboard roles and access matrix](docs/access-control.md)
+- [Clerk permission rollout and account operations](docs/permissions-rollout.md)
 - [Doubts and suggestions](docs/suggestions.md)
 - [Getting Started](#getting-started)
 - [Deployment](#deployment)
@@ -520,6 +521,13 @@ Shared dictionaries require any dashboard and suggestions require their
 dashboard/family. A local `user` or `global` role no longer blocks an explicit
 Clerk permission. Missing permissions give no access. See the
 [two access matrices](docs/access-control.md).
+
+Before enabling enforcement, follow the [account transition runbook](docs/permissions-rollout.md).
+The migration defaults to a read-only preview, requires active SQL accounts,
+preserves existing permission keys and unrelated metadata, and grants admin only
+to a unique verified primary email. Renew Clerk JWTs and check the `openldr` claim
+with `python -m tools.check_clerk_token token.txt --permissions` before activation.
+Service account names are limited to 46 characters so `svc-NAME` fits `user_id`.
 
 Clerk permission changes take effect in renewed JWTs; SQL deactivation is
 checked on the next request even with a previously issued JWT or cached report.

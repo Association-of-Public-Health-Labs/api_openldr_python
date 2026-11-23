@@ -374,6 +374,14 @@ Key query builder helpers used across all modules:
 - Clerk profile sync must preserve the local role/password. Administrative role
   updates may omit both password fields to retain the existing hash. See the
   [role access matrix](docs/access-control.md) for routes and rollout requirements.
+- Permission rollout follows [the account runbook](docs/permissions-rollout.md).
+  The migration previews by default, reads SQL activity and preserves any
+  existing permission key, including false/empty restrictions. Admin grants need
+  a unique verified primary email; explicit repairs are also previewable.
+  Patch only managed metadata keys and re-read Clerk before writing. Operator
+  tools initialize only the users bind. Service names have at most 46 characters.
+  Check renewed RS256 tokens with `tools.check_clerk_token --permissions` and
+  verify SQL/HTTP access separately before activating enforcement.
 
 ## Running Locally
 

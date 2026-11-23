@@ -42,9 +42,9 @@ de nenhuma das cinco etapas abaixo.
 
 | Ordem | Branch | Entrega principal | Estado |
 | --- | --- | --- | --- |
-| 1 | `fix/auth-permission-consistency` | Autorização coerente entre a pipeline e os serviços | Implementada e validada localmente; aguarda validação pessoal |
-| 2 | `fix/legacy-permissions-rollout` | Transição segura das contas e da gestão via Clerk | Aguarda validação pessoal da etapa 1 |
-| 3 | `fix/usage-report-validation` | Validação e limites dos relatórios de utilização | Planeada |
+| 1 | `fix/auth-permission-consistency` | Autorização coerente entre a pipeline e os serviços | Validada pessoalmente pelo utilizador em 24/11/2026 |
+| 2 | `fix/legacy-permissions-rollout` | Transição segura das contas e da gestão via Clerk | Implementada; resultados no registo abaixo; aguarda validação pessoal |
+| 3 | `fix/usage-report-validation` | Validação e limites dos relatórios de utilização | Aguarda validação pessoal da Etapa 2 |
 | 4 | `test/sqlserver-auth-usage` | Migrações e integração verificadas em SQL Server 2014 | Planeada; requer ambiente SQL de teste |
 | 5 | `docs/api-contract-release` | Contrato público consolidado e roteiro de publicação | Planeada |
 
@@ -272,3 +272,77 @@ Ficheiros da entrega, incluindo o plano aprovado:
   [desactivação](user-deactivation.md) e [orientações do projecto](../CLAUDE.md).
 - Este [plano de actualização](update-plan-2026-11.md) e o
   [índice das melhorias](priority-improvements.md).
+
+## Registo de execução da Etapa 2
+
+Em 24 de Novembro de 2026, o utilizador confirmou a validação da Etapa 1 e
+autorizou esta etapa. Branch `fix/legacy-permissions-rollout`, em worktree isolada,
+a partir de `izi` no commit `12be181`. Versão **2.1.1**, reflectida automaticamente
+no Swagger pela constante central. A configuração local de host/esquemas do
+Swagger existente em `izi` foi preservada, sem entrar no commit da melhoria.
+
+A migração passa a ler o estado SQL, preserva quaisquer chaves de permissões já
+administradas e distingue restrições válidas de valores parciais/malformados.
+Não altera papéis SQL nem reactiva contas. Administração exige email principal
+verificado e único; reparações explícitas também podem ser simuladas. Antes de
+cada escrita, relê a conta Clerk, compara permissões e envia só as chaves geridas.
+As ferramentas inicializam apenas o bind `users`. Nomes de serviço respeitam os
+50 caracteres de `user_id`, reservando quatro para o prefixo `svc-`.
+
+O [roteiro operacional entregue](permissions-rollout.md) contém a simulação,
+comandos, códigos de saída, configuração/verificação dos claims, renovação dos
+JWT, gestão substituta dos 410, autoria da auditoria e procedimento de
+desactivação com o serviço existente. Não foram criadas novas rotas de gestão.
+
+| Verificação | Resultado |
+| --- | --- |
+| Novos casos de regressão | 68 aprovados, incluídos no conjunto dirigido |
+| Migração, claims, webhooks, serviços, permissões, desactivação e Swagger | 452 aprovados |
+| Suite completa após a revisão final | 3 082 aprovados, 15 ignorados, nenhuma falha |
+| Simulação sintética de sete contas | Três propostas e três bloqueios de revisão; zero PATCH e zero escritas SQL; saída 3 |
+| Ciclo Clerk por HTTP, nos dois modos | Criação global, perfil conservado, desactivação auditada, repetição estável, JWT anterior 401 e controlo activo 200 |
+| Swagger JSON/UI | HTTP 200, versão e descrição 2.1.1, quatro operações documentam 410 |
+| Ajuda das ferramentas | Opções de simulação, ambiente, reparação e preflight disponíveis sem chamadas externas |
+
+Os 15 testes ignorados continuam a ser 14 SQL Server e um EID pré-existente.
+Testes com SQLite, JWT/Svix assinados sinteticamente e respostas Clerk substituídas;
+não foram contactados Clerk, SMTP ou bases clínicas reais. A simulação entregue é
+sintética. Não foram executadas migrações, inventários reais ou PATCH em contas
+da equipa. A Etapa 4 e a validação pessoal da API permanecem necessárias.
+
+Limites operacionais: o estado SQL é uma fotografia por execução e o par
+GET/PATCH Clerk não é atómico. Evitar edições concorrentes de permissões e repetir
+o inventário após alterações. Código 0 não certifica prontidão global; JWT, SQL,
+acessos HTTP, webhooks e gestão administrativa têm validações próprias. A migração
+não escreve automaticamente a auditoria administrativa em nome de um utilizador.
+
+Validação pessoal antes de autorizar a Etapa 3:
+
+1. Confirmar Swagger 2.1.1 e executar a simulação no ambiente de teste, revendo
+   contas legadas, inactivas, ausentes, parciais e os destinatários de administração.
+2. Aplicar apenas as atribuições aprovadas em teste; renovar JWT e usar o
+   verificador com `--permissions` e a capacidade esperada. Confirmar via HTTP um
+   acesso autorizado, outro proibido, pacientes com/sem capacidade e administração.
+3. Retirar uma permissão no backend Clerk, renovar o JWT e repetir a simulação;
+   não deve haver reposição automática. Testar a reparação administrativa primeiro
+   sem `--apply`, se necessária.
+4. Validar criação/actualização via webhook, entrega e repetição de `user.deleted`,
+   preservação do histórico e recusa do JWT anterior, com outra conta activa de controlo.
+5. Confirmar login de serviço e o fluxo operacional de gestão/auditoria antes
+   de activar a opção que devolve 410 nos endpoints antigos. Conferir o modo desligado.
+6. Após validar, o utilizador integra pessoalmente em `dev` e autoriza a Etapa 3,
+   relativa aos limites e à validação dos relatórios de utilização.
+
+Ficheiros desta entrega:
+
+- [Migração Clerk](../tools/migrate_permissions.py),
+  [validações e aplicação restrita a users](../tools/permission_readiness.py),
+  [verificador de JWT](../tools/check_clerk_token.py) e
+  [criação de serviços](../tools/create_service_account.py).
+- [Regressões de transição](../tests/test_permissions_rollout.py),
+  [testes da migração](../tests/test_migrate_permissions.py) e
+  [testes do verificador](../tests/test_check_clerk_token.py).
+- [Versão central](../utilities/api_version.py), [README](../README.md),
+  [changelog](../CHANGELOG.md) e [orientações do projecto](../CLAUDE.md).
+- [Matriz de acesso](access-control.md), [roteiro operacional](permissions-rollout.md)
+  e este [plano de actualização](update-plan-2026-11.md).

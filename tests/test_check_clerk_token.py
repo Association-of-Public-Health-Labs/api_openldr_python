@@ -108,3 +108,72 @@ def test_malformed_token_still_rejected_cleanly(monkeypatch, capsys):
     assert code == 1
     assert "REJECTED" in out
     assert "not-a-jwt" not in out
+
+
+VALID_PERMISSIONS = {"dashboards": ["vl", "eid", "tb"], "patientData": True, "admin": True}
+
+
+def test_permission_preflight_accepts_complete_verified_claim(monkeypatch, capsys):
+    _configure(monkeypatch)
+    token = make_clerk_token(openldr=VALID_PERMISSIONS)
+    args = ["--permissions", "--require-dashboard", "vl", "--require-dashboard", "tb",
+            "--require-patient-data", "--require-admin"]
+    assert check_clerk_token.main(args, stdin=io.StringIO(token)) == 0
+    output = capsys.readouterr().out
+    assert "PERMISSIONS VERIFIED" in output
+    assert token not in output
+
+
+@pytest.mark.parametrize("permissions", [
+    None, {}, [], "{}", {"dashboards": ["vl"]},
+    {**VALID_PERMISSIONS, "dashboards": "vl"},
+    {**VALID_PERMISSIONS, "dashboards": ["ad"]},
+    {**VALID_PERMISSIONS, "dashboards": [True]},
+    {**VALID_PERMISSIONS, "patientData": "true"},
+    {**VALID_PERMISSIONS, "admin": 1},
+])
+def test_permission_preflight_rejects_missing_or_malformed_claim(monkeypatch, capsys, permissions):
+    _configure(monkeypatch)
+    token = make_clerk_token(openldr=permissions)
+    assert check_clerk_token.main(["--permissions"], stdin=io.StringIO(token)) == 1
+    output = capsys.readouterr().out
+    assert "PERMISSIONS REJECTED" in output
+    assert "PERMISSIONS VERIFIED" not in output
+    assert token not in output
+
+
+@pytest.mark.parametrize("required,reason", [
+    (["--require-dashboard", "vl"], "required_dashboard_missing"),
+    (["--require-patient-data"], "patientData_required"),
+    (["--require-admin"], "admin_required"),
+])
+def test_permission_preflight_checks_expected_capabilities(monkeypatch, capsys, required, reason):
+    _configure(monkeypatch)
+    token = make_clerk_token(openldr={"dashboards": [], "patientData": False, "admin": False})
+    assert check_clerk_token.main(required, stdin=io.StringIO(token)) == 1
+    assert reason in capsys.readouterr().out
+
+
+def test_explicit_empty_permissions_are_valid_but_do_not_imply_access(monkeypatch, capsys):
+    _configure(monkeypatch)
+    token = make_clerk_token(openldr={"dashboards": [], "patientData": False, "admin": False})
+    assert check_clerk_token.main(["--permissions"], stdin=io.StringIO(token)) == 0
+    assert "HTTP access separately" in capsys.readouterr().out
+
+
+def test_permission_preflight_rejects_forged_claim_before_reporting_permissions(monkeypatch, capsys):
+    _configure(monkeypatch)
+    token = make_clerk_token(private_key=OTHER_KEY, openldr=VALID_PERMISSIONS)
+    assert check_clerk_token.main(["--permissions"], stdin=io.StringIO(token)) == 1
+    output = capsys.readouterr().out
+    assert "PERMISSIONS VERIFIED" not in output
+    assert token not in output
+
+
+def test_permission_preflight_cannot_accept_a_local_hs256_token(app, monkeypatch, capsys):
+    from flask_jwt_extended import create_access_token
+    _configure(monkeypatch)
+    with app.app_context():
+        token = create_access_token(identity="svc-dashboard", additional_claims={"openldr": VALID_PERMISSIONS})
+        assert check_clerk_token.main(["--permissions"], stdin=io.StringIO(token)) == 1
+    assert "clerk_session_required" in capsys.readouterr().out
