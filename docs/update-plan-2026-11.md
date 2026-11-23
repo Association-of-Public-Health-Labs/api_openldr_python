@@ -40,34 +40,32 @@ etapa terá o seu próprio registo de testes e de aceitação.
 A branch `docs/update-plan-2026-11` guarda este plano. Não antecipa a integração
 de nenhuma das cinco etapas abaixo.
 
-| Ordem | Branch proposta | Entrega principal |
-| --- | --- | --- |
-| 1 | `fix/auth-permission-consistency` | Autorização coerente entre a pipeline e os serviços |
-| 2 | `fix/legacy-permissions-rollout` | Transição segura das contas e da gestão via Clerk |
-| 3 | `fix/usage-report-validation` | Validação e limites dos relatórios de utilização |
-| 4 | `test/sqlserver-auth-usage` | Migrações e integração verificadas em SQL Server 2014 |
-| 5 | `docs/api-contract-release` | Contrato público consolidado e roteiro de publicação |
+| Ordem | Branch | Entrega principal | Estado |
+| --- | --- | --- | --- |
+| 1 | `fix/auth-permission-consistency` | Autorização coerente entre a pipeline e os serviços | Implementada e validada localmente; aguarda validação pessoal |
+| 2 | `fix/legacy-permissions-rollout` | Transição segura das contas e da gestão via Clerk | Aguarda validação pessoal da etapa 1 |
+| 3 | `fix/usage-report-validation` | Validação e limites dos relatórios de utilização | Planeada |
+| 4 | `test/sqlserver-auth-usage` | Migrações e integração verificadas em SQL Server 2014 | Planeada; requer ambiente SQL de teste |
+| 5 | `docs/api-contract-release` | Contrato público consolidado e roteiro de publicação | Planeada |
 
 ## Etapa 1 Autorizar pedidos de forma coerente
 
-Antes de alterar o código, fechar a matriz de acesso para cada modo. O contrato
-proposto abaixo acompanha as novas permissões do dashboard administrativo.
+A matriz abaixo é o contrato adoptado para executar a Etapa 1, após autorização
+para iniciar o plano. Acompanha as permissões do dashboard administrativo.
 Mantém a existência e o estado activo da conta SQL como condição em ambos os
 modos, incluindo antes de qualquer leitura do cache.
 
-| Regra | `PERMISSIONS_ENFORCED` desligado | `PERMISSIONS_ENFORCED=1` proposto |
+| Regra | `PERMISSIONS_ENFORCED` desligado | `PERMISSIONS_ENFORCED=1` |
 | --- | --- | --- |
 | Relatórios VL, DPI e TB | Papel persistido por subdivisão | Dashboard autorizado no claim Clerk verificado |
 | Dados identificáveis de pacientes | `Admin` persistido | Dashboard autorizado e `patientData=true` |
 | Relatórios administrativos e auditoria | Claim Clerk `admin=true`, como no módulo actual | Claim Clerk `admin=true` |
 | Contas de serviço | Comportamento existente explicitamente testado | Apenas operações previstas para a conta de serviço, sem pacientes nem administração |
 
-Com a opção activa, esta proposta usa Clerk como fonte das permissões dos três
-dashboards, sem um segundo bloqueio pelo papel SQL legado. Se a regra escolhida
-for exigir também o papel persistido, documentar essa intersecção e adaptar a
-Etapa 2 para alinhar as atribuições locais antes da activação. A escolha deve
-ficar resolvida antes da implementação, sem promover contas em massa para
-`Admin` ou `global` como forma de contornar os bloqueios.
+Com a opção activa, Clerk é a fonte das permissões dos três dashboards, sem um
+segundo bloqueio pelo papel SQL legado. A implementação não promove contas
+para `Admin` ou `global` nem reescreve as atribuições locais. A Etapa 2 prepara
+os claims e a transição operacional segundo esta matriz.
 
 O trabalho concentra-se na [pipeline central](../utilities/controller_helpers.py),
 nas [permissões](../utilities/permissions.py) e nos auxiliares usados pelos
@@ -216,3 +214,61 @@ Incluir `ad` na política de permissões antes de publicar as suas rotas:
 `vl`, `eid` e `tb`. Definir também como `ad` se relaciona com `global`, com os
 papéis legados e com o acesso a pacientes. Os testes têm de comprovar a recusa
 de contas sem autorização para esta subdivisão.
+
+## Registo de execução da Etapa 1
+
+Branch `fix/auth-permission-consistency`, a partir de `izi` em `b4547ab`, numa
+worktree isolada. O plano aprovado foi incorporado antes da implementação.
+A entrega anuncia a versão **2.1.0**, conservando a opção de permissões desligada
+por omissão. As alterações executáveis limitam-se à autorização central e à
+classificação de pacientes partilhada com a auditoria; as restantes alterações
+são testes, Swagger e documentação do contrato efectivo.
+
+| Verificação | Resultado |
+| --- | --- |
+| Primeira execução dos novos casos, antes da correcção | 57 falhas e 119 aprovados |
+| Novos casos de regressão após completar a cobertura | 184 aprovados, incluídos no conjunto dirigido |
+| Conjunto dirigido de permissões, pacientes, serviço, utilização e auditoria | 418 aprovados |
+| Suite completa | 3 014 aprovados, 15 ignorados, nenhuma falha |
+| Inventário de rotas protegidas registadas | 161 pares rota/método cobertos pela política explícita |
+| Swagger | JSON e UI com HTTP 200; versão 2.1.0; quatro operações retiradas documentam 410 |
+
+Os 15 casos ignorados incluem os 14 SQL Server pendentes e um caso EID já
+existente. Foram usados SQLite e JWT assinados com chaves sintéticas; não foram
+contactados Clerk, SMTP ou bases clínicas. Não foram aplicadas migrações nem
+alteradas contas ou configurações reais. A Etapa 4 continua necessária para
+validar T-SQL e a publicação; não há nova migração SQL nesta entrega.
+
+Validação pessoal da API em ambiente de teste:
+
+1. Com a opção desligada, confirmar o acesso por papel local, incluindo uma
+   subdivisão permitida, outra proibida e pacientes reservados ao Admin.
+2. Com a opção activa e JWT Clerk renovados, validar uma conta SQL `user` ou
+   `global` com `dashboards=["vl"]`: relatório VL 200, relatório EID/TB 403,
+   paciente VL 403 sem `patientData`. Com essa capacidade, a pesquisa sem nome
+   deve chegar à validação 400; usar apenas dados sintéticos nas pesquisas reais.
+3. Confirmar dicionários com/sem dashboard, sugestões da família correcta e
+   distinção entre `admin=true` e `patientData=true`.
+4. Confirmar uma conta de serviço autorizada: relatórios/dicionários 200,
+   pacientes/sugestões/eventos/administração 403; login pessoal HS256 recusado
+   no modo activo e gestão de contas com 410.
+5. Desactivar uma conta sintética pelo fluxo de teste previsto, confirmar o
+   bloqueio do JWT anterior no pedido seguinte e outra conta activa operacional.
+   Conferir a auditoria de um acesso autorizado a pacientes sem guardar filtros.
+6. Confirmar a versão 2.1.0 no Swagger. Após a validação, o utilizador faz
+   pessoalmente o merge para `dev` e autoriza a Etapa 2.
+
+Ficheiros da entrega, incluindo o plano aprovado:
+
+- [Autorização central](../utilities/controller_helpers.py),
+  [política de permissões](../utilities/permissions.py) e
+  [reutilização da classificação pela auditoria](../usage/service.py).
+- [Novos testes HTTP](../tests/test_permission_consistency.py) e
+  [expectativa de dicionários sem claim](../tests/test_permissions.py).
+- [Versão](../utilities/api_version.py), [template Swagger](../utilities/swagger.py)
+  e [docstrings das operações de autenticação](../auth/auth_controller.py).
+- [README](../README.md), [changelog](../CHANGELOG.md),
+  [matriz de acesso](access-control.md), [sugestões](suggestions.md),
+  [desactivação](user-deactivation.md) e [orientações do projecto](../CLAUDE.md).
+- Este [plano de actualização](update-plan-2026-11.md) e o
+  [índice das melhorias](priority-improvements.md).

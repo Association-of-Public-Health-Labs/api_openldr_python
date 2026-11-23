@@ -49,11 +49,16 @@ com `get_user_by_id_service()`. Se o cadastro não tiver email, usa `email_addre
 ou `email` do token validado. Se não existir email válido nestas fontes, devolve
 400. `userEmail` do JSON não define destinatários nem substitui a identidade.
 
-O papel persistido também tem de autorizar o módulo: `vl`, `dpi`, `tb_gx`,
+Com `PERMISSIONS_ENFORCED=1`, apenas utilizadores Clerk com o dashboard da rota
+podem enviar sugestões. O alias HIV exige `vl` ou `eid`; o alias TB exige `tb`.
+Contas de serviço não enviam emails, mesmo que tenham um papel local Admin.
+Sem essa opção, aplica-se a política dos papéis persistidos descrita abaixo.
+
+O papel persistido tem de autorizar o módulo: `vl`, `dpi`, `tb_gx`,
 `tb_cl` e `ad` ficam nas respectivas subdivisões; `global` e `Admin` abrangem
 todas. Os aliases `/hiv/send-suggestion` e `/tb/send-suggestion` aceitam os
-papéis da respectiva família. Uma conta ausente, não atribuída (`user`) ou de
-outra subdivisão recebe 403 antes de consultar email ou contactar SMTP. Ver a
+papéis da respectiva família. Uma conta ausente/inactiva recebe 401; uma conta
+activa sem autorização recebe 403 antes de consultar email ou contactar SMTP. Ver a
 [matriz de acesso](access-control.md).
 
 ## Configuração SMTP

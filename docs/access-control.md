@@ -1,9 +1,65 @@
-# Papéis e acesso por subdivisão
+# Permissões e papéis de acesso
+
+## Modo de autorização
+
+Em ambos os modos, a API valida a assinatura do JWT e procura novamente a conta
+identificada por `sub` na base SQL. A conta deve existir e estar activa antes
+de qualquer consulta ou leitura do cache. O corpo do pedido e claims `role`
+ou `user_id` adicionais não seleccionam a conta nem atribuem privilégios.
+
+`PERMISSIONS_ENFORCED=1` activa a política Clerk. Sem esse valor exacto no
+ambiente, a política dos papéis persistidos mantém-se. A configuração Flask
+`PERMISSIONS_ENFORCED` prevalece nos testes. A activação é uma escolha explícita
+de contrato e exige preparar as contas e os claims antes de mudar o ambiente.
+
+## Política Clerk activa
+
+O JWT de sessão Clerk verificado deve conter, por exemplo:
+
+```json
+{"openldr": {"dashboards": ["vl", "eid", "tb"], "patientData": false, "admin": false}}
+```
+
+Os três identificadores reconhecidos são `vl`, `eid` e `tb`; `tb` abrange GX e
+cultura. Valores desconhecidos não concedem acesso. `patientData` e `admin`
+exigem o booleano JSON `true`, não strings ou números. Cada capacidade é
+independente: `admin=true` não concede dashboards nem acesso a pacientes.
+
+| Operação | Permissão exigida com a política activa |
+| --- | --- |
+| GET de relatórios `/hiv/vl/*`, `/hiv/eid/*`, `/tb/gx/*`, `/tb/cultura/*` | Respectivo dashboard |
+| Pesquisas de pacientes e drill-downs TB com linhas individuais | Dashboard e `patientData=true` |
+| Agregados VL por unidade sanitária | Dashboard `vl`, sem exigir `patientData` |
+| GET de dicionários `/dict/*` | Pelo menos um dashboard reconhecido |
+| POST de sugestões | Dashboard da rota; alias HIV aceita `vl` ou `eid`, alias TB aceita `tb` |
+| POST `/usage/events` | Utilizador Clerk com acesso ao dashboard indicado no corpo |
+| Seis GET administrativos `/usage/*` e POST `/admin/audit` | Claim Clerk `admin=true` |
+| Outras escritas e namespaces sem política, incluindo AD | 403 antes da consulta |
+
+O papel SQL é conservado para compatibilidade e apresentação; não é um segundo
+limite às permissões Clerk neste modo. Assim, uma conta activa `user`/`global`
+pode ler os dashboards atribuídos e, se autorizado, consultar pacientes, sem
+ser promovida a `Admin`. Alterações do papel local não revogam permissões Clerk:
+as alterações de permissões passam a valer quando o cliente recebe um novo JWT.
+A desactivação SQL continua a recusar o JWT anterior no pedido seguinte.
+
+Tokens HS256 pessoais são recusados com 401 neste modo. Uma conta de serviço
+tem nome em `API_SERVICE_ACCOUNTS`, linha activa `user_id=svc-NAME` e `user_name=NAME`,
+coincidentes com o token verificado. Pode ler relatórios agregados e dicionários,
+mas não pacientes, sugestões, eventos ou operações administrativas. Claims de
+administração incluídos num token HS256 não elevam esses privilégios.
+
+`/auth/users`, `/auth/create`, `/auth/update` e `/auth/delete` devolvem **410**,
+inclusive sem token: a gestão passa para Clerk. Login de serviço e webhook
+Svix continuam disponíveis. Os relatórios administrativos e a auditoria já
+exigem o claim Clerk `admin` também com a opção desligada.
+
+## Política dos papéis persistidos
 
 Cada conta tem **um papel** no campo existente `User.role`. A atribuição de papéis
 não promove automaticamente contas existentes. O estado independente `is_active`
 exige a [migração de desactivação lógica](user-deactivation.md) antes da nova API.
-O controlo é aplicado pela API, independentemente do que a dashboard mostre.
+Esta secção aplica-se quando `PERMISSIONS_ENFORCED` está desligado.
 
 | Papel persistido | Relatórios permitidos | Gestão de utilizadores |
 | --- | --- | --- |
@@ -42,16 +98,16 @@ completa; ver uma rota na documentação não concede acesso aos seus dados.
 1. A API verifica a assinatura e validade do token Clerk ou do token da API.
 2. O `sub` verificado identifica a conta local; um claim adicional `user_id`
    não selecciona outra conta.
-3. A API confirma que a conta existe e está activa e consulta o papel persistido
-   em cada pedido. Claims `role` do JWT e
-   campos do pedido não atribuem permissões.
+3. A API confirma que a conta existe e está activa. A política desligada usa o
+   papel persistido; a política activa usa os claims Clerk verificados.
 4. A autorização é verificada **antes do cache e da consulta ao relatório**.
-   Uma alteração de papel, desactivação ou ausência da conta tem efeito no pedido seguinte,
-   mesmo com o mesmo token e um relatório já em cache.
+   Uma desactivação ou ausência da conta tem efeito no pedido seguinte, mesmo
+   com o mesmo token e um relatório já em cache. Alterações de papel têm esse
+   efeito na política desligada; permissões Clerk dependem da renovação do JWT.
 
 Token ausente ou inválido, conta ausente ou inactiva nos relatórios/dicionários
-dá 401; conta activa sem subdivisão,
-papel desconhecido ou acesso a outra subdivisão dá 403. Uma falha na consulta de
+dá 401; uma conta activa sem a autorização exigida pelo modo seleccionado
+dá 403. Uma falha na consulta de
 permissões dá 500 genérico, sem executar o relatório nem revelar SQL.
 
 Os valores guardados são canónicos. A autorização não promove silenciosamente
@@ -59,7 +115,7 @@ valores legados como `admin`, `User` ou ` VL ` para um papel privilegiado.
 
 ## Atribuir ou alterar um papel
 
-Apenas um operador activo cujo papel persistido seja exactamente `Admin` usa
+Na política desligada, apenas um operador activo cujo papel persistido seja exactamente `Admin` usa
 `POST /auth/create` e `PUT /auth/update` para atribuir papéis. Estes endpoints
 aceitam os valores da tabela, normalizando maiúsculas/minúsculas e espaços na
 atribuição; valores desconhecidos são rejeitados com 400.
@@ -93,7 +149,7 @@ Metadados Clerk não podem atribuir `Admin` ou mudar uma subdivisão.
 
 ## Login local e Clerk
 
-`POST /auth/login` aceita `username` ou `email` com a password local, verificada
+Na política desligada, `POST /auth/login` aceita `username` ou `email` com a password local, verificada
 pelo hash bcrypt. Se forem enviados ambos os identificadores, têm de corresponder
 à mesma conta única. Um identificador ambíguo devolve 401; a API não escolhe a
 primeira conta. A password não é aparada e admite até 72 bytes UTF-8. Entradas
@@ -106,16 +162,24 @@ webhooks Svix mantém-se independente. Novas contas Clerk recebem um segredo
 local aleatório, sem usar o identificador público como password. Sessões e
 actualizações de perfil mantêm o hash e o papel existentes. Contas legadas cuja
 password era o próprio `user_id` precisam de uma password local atribuída por
-Admin para usar este login; continuam a poder autenticar-se pelo Clerk.
+Admin para usar este login. Com a opção activa, o login local é reservado às
+contas de serviço autorizadas; utilizadores humanos autenticam-se pelo Clerk.
 
 ## Introdução em ambiente de validação
 
-Antes de disponibilizar esta versão às dashboards, um Admin deve atribuir o
+Na política desligada, antes de disponibilizar esta versão às dashboards, um Admin deve atribuir o
 papel adequado a cada conta que ainda tenha `user`/`User` ou um valor legado.
 Não converter todas as contas para `global`: isso concederia leitura transversal.
 Validar uma conta por subdivisão, uma `global` e uma `Admin`, incluindo pedidos
 à subdivisão permitida e a uma proibida. Não foram alterados dados reais nesta
 implementação; a validação automatizada usa SQLite e tokens de teste.
+
+Para a política activa, preparar claims `openldr` e renovar os tokens; validar
+contas activas com papéis SQL diferentes, acesso permitido/proibido e pacientes
+com/sem `patientData`. Confirmar serviços e o fluxo substituto de gestão antes
+de activar a opção que retira os endpoints antigos. A migração operacional
+Clerk e a validação SQL Server fazem parte das etapas seguintes do
+[plano de actualização](update-plan-2026-11.md).
 
 Novos controladores de relatórios e dicionários devem usar
 `run_reporting_endpoint`, que concentra autorização, parsing e respostas de erro.
@@ -125,7 +189,7 @@ papel e sem cache. Outros auxiliares podem usar a combinação
 instala um bloqueio global: um novo módulo precisa ser registado na política
 e usar a pipeline autenticada, com testes de acesso. O
 [contrato de erros e cache](reporting-errors-and-cache.md) descreve o comportamento
-das respostas; alterações de papel continuam a ser verificadas antes de um HIT.
+das respostas; a política seleccionada é sempre verificada antes de um HIT.
 A [protecção dos logs de pacientes](patient-log-privacy.md) conserva os dados
 das respostas Admin, evitando copiá-los para stdout ou diagnósticos de erro.
 

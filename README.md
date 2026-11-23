@@ -2,7 +2,7 @@
 
 A RESTful API for epidemiological and laboratory reporting, with endpoints for Tuberculosis (TB) GeneXpert, HIV Viral Load (VL), HIV EID, dictionary data, and user authentication.
 
-**Current code version: 2.0.0.** The release number and highlights are displayed in
+**Current code version: 2.1.0.** The release number and highlights are displayed in
 Swagger at `/apidocs/` and in `info.version` at `/apispec_1.json`. See the
 [changelog](CHANGELOG.md) for changes and compatibility notes. Production rollout
 requires SQL Server migration validation and application of the
@@ -117,6 +117,7 @@ The API currently registers the following route modules in `app.py`:
 | TB Cultura | `/tb/cultura/*` | `tb/cultura/routes.py` |
 | HIV Viral Load | `/hiv/vl/*` | `hiv/vl/routes.py` |
 | HIV EID | `/hiv/eid/*` | `hiv/eid/routes.py` |
+| Usage and administrative audit | `/usage/*`, `/admin/audit` | `usage/routes.py` |
 | Doubts and suggestions | `/tb`, `/tb/gx`, `/tb/cultura`, `/hiv`, `/hiv/vl`, `/hiv/eid` + `/send-suggestion` | `suggestions/routes.py` |
 
 See [Doubts and suggestions](docs/suggestions.md) for the payload, authentication and SMTP configuration.
@@ -132,6 +133,12 @@ See [Doubts and suggestions](docs/suggestions.md) for the payload, authenticatio
 | `GET` | `/auth/users` | List active users (active Admin only) | Yes (JWT) |
 | `POST` | `/auth/clerk` | Clerk webhook handler for external auth events | No (Webhook) |
 
+With `PERMISSIONS_ENFORCED=1`, `/auth/users`, `/auth/create`, `/auth/update` and
+`/auth/delete` return **410** before authentication; user management belongs to
+Clerk. Local `/auth/login` then accepts only configured service usernames and
+their secrets. Human users use Clerk session tokens. With enforcement off,
+the legacy account-management and local-login contracts remain available.
+
 #### Clerk Webhook Events
 
 The `/auth/clerk` endpoint handles the following Clerk events:
@@ -141,6 +148,27 @@ The `/auth/clerk` endpoint handles the following Clerk events:
 - **`user.created`** — Creates a new user from Clerk data
 - **`user.updated`** — Updates user info from Clerk data
 - **`user.deleted`** — Logically deactivates the local user, preserving history
+
+### Usage and administrative audit
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| POST | `/usage/events` | Record the authenticated user's page view |
+| GET | `/usage/summary/` | Active users and sessions, with the previous period |
+| GET | `/usage/active_users_by_month/` | Monthly active users by dashboard |
+| GET | `/usage/by_dashboard/` | Users and sessions by dashboard |
+| GET | `/usage/top_users/` | Users with most sessions |
+| GET | `/usage/top_pages/` | Most viewed pages |
+| GET | `/usage/patient_access/` | Counts of patient-row accesses |
+| POST | `/admin/audit` | Record an administrative action |
+
+The six GET reports and administrative audit require the verified Clerk
+`openldr.admin=true` claim in both modes; a local Admin role alone does not
+grant this access. GET reports require `interval_dates=start,end` with both
+dates included. In enforced mode, page views also require the body's dashboard
+and service accounts cannot write events. Tables must be provisioned using the
+[manual SQL script](tools/sql/2026-11-05-usage-tables.sql). See the
+[access matrices](docs/access-control.md) for the complete policy.
 
 ### Tuberculosis GeneXpert Endpoints
 
@@ -468,7 +496,7 @@ curl -H "Authorization: Bearer eyJhbGciOi..." \
 
 The API supports [Clerk](https://clerk.com/) as an external identity provider via webhook events at `/auth/clerk`. When a user authenticates through Clerk:
 
-1. **New users** are provisioned in the local database with the standard `user` role, after Svix signature verification
+1. **New users** are provisioned in the local database with the `global` role, after Svix signature verification
 2. **Existing active users** have their session recorded; the webhook never issues an API access token
 3. **User updates/deletions** from Clerk are synced without reactivating disabled local accounts
 4. Successful events use `UserLogs`; deactivation and its audit share one transaction and are recorded once per state change
@@ -483,6 +511,23 @@ password update; their Clerk authentication continues to work.
 
 ### Roles
 
+The following stored-role rules apply with `PERMISSIONS_ENFORCED` off. With
+`PERMISSIONS_ENFORCED=1`, verified Clerk `openldr` claims determine access instead:
+`dashboards` (`vl`, `eid`, `tb`), `patientData` and `admin` are independent.
+The SQL account must still exist and be active on every protected data request.
+An assigned dashboard grants its reports; patient rows also require `patientData`.
+Shared dictionaries require any dashboard and suggestions require their
+dashboard/family. A local `user` or `global` role no longer blocks an explicit
+Clerk permission. Missing permissions give no access. See the
+[two access matrices](docs/access-control.md).
+
+Clerk permission changes take effect in renewed JWTs; SQL deactivation is
+checked on the next request even with a previously issued JWT or cached report.
+API service tokens must match an active `svc-NAME` row and an allowlisted
+`user_name`. They only read reports and dictionaries, never patients, suggestions,
+tracking events or administrative operations, even if the stored role is Admin.
+Unknown namespaces, including future AD endpoints, are denied in enforced mode.
+
 - **vl**, **dpi**, **tb_gx**, **tb_cl**, **ad** — Reports for the assigned subdivision.
 - **global** — Reports across all subdivisions, without user-management privileges.
 - **Admin** — All report access, existing privileged patient views and user management.
@@ -490,7 +535,7 @@ password update; their Clerk authentication continues to work.
 
 Each account has one stored role. `dpi` uses the existing `/hiv/eid/*` URLs,
 `tb_gx` uses `/tb/gx/*`, and `tb_cl` uses `/tb/cultura/*`. AD permissions reserve
-`/hiv/ad/*`; they do not create AD endpoints. The API checks the stored role on
+`/hiv/ad/*`; they do not create AD endpoints. With enforcement off, the API checks the stored role on
 each request, before the report cache, using the verified JWT subject. A role
 claim in a token cannot override the local account. Cross-subdivision requests
 return 403. Shared `/dict/*` endpoints now require an authenticated, assigned role.
@@ -503,7 +548,7 @@ documentation; access to the documented data is enforced separately.
 
 ### Creating users
 
-`POST /auth/create` requires an API JWT and an active caller whose stored role
+In legacy mode, `POST /auth/create` requires an API JWT and an active caller whose stored role
 is exactly `Admin`. A role claimed in the JWT or supplied in the request does
 not grant this permission. Missing/inactive local accounts return HTTP 401;
 other stored roles return HTTP 403 before any user is created.
@@ -517,7 +562,7 @@ Successful creation retains HTTP 200 and the existing response payload.
 Unexpected creation failures return HTTP 500 with a generic message.
 
 The signed Clerk webhook uses a separate internal provisioning service that
-always assigns `user`, without requiring an existing local Admin. The public
+always assigns `global`, without requiring an existing local Admin. The public
 creation endpoint cannot select this path through request fields. Signed Clerk
 profile updates preserve locally assigned roles and passwords. Admin can assign
 roles through `PUT /auth/update` while omitting both password fields to keep the
@@ -536,7 +581,7 @@ active on first application; reapplying preserves saved inactive states and
 timestamps. The model uses the declared `user_id NVARCHAR(50)` primary key,
 retains the legacy numeric `id` and maps `is_active` to a boolean.
 
-`DELETE /auth/delete` keeps its existing Admin permission, HTTP 200 and success
+In legacy mode, `DELETE /auth/delete` keeps its existing Admin permission, HTTP 200 and success
 payload, including the legacy message `User deleted successfully`. It now sets
 `is_active = 0` and `updated_at` only where the target `user_id` is active. A retry
 by an active Admin succeeds without changing that timestamp or adding another

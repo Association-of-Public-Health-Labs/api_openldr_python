@@ -1,5 +1,47 @@
 # Histórico de versões da OpenLDR API
 
+## 2.1.0 — autorização coerente em validação
+
+### Alterações
+
+- Com `PERMISSIONS_ENFORCED=1`, os claims Clerk verificados `openldr.dashboards`,
+  `patientData` e `admin` determinam as permissões, mantendo a verificação SQL
+  da existência e do estado activo da conta em todos os pedidos protegidos de dados.
+  O papel local deixa de bloquear uma autorização explícita neste modo.
+- Pesquisas de pacientes e drill-downs TB com linhas individuais exigem dashboard
+  e `patientData=true` antes de executar o serviço. A classificação desses
+  pedidos é partilhada com a auditoria. Agregados VL não exigem dados de pacientes.
+- Dicionários exigem um dashboard reconhecido; sugestões seguem a rota/família.
+  Namespaces sem política e métodos de escrita não previstos são recusados.
+- Tokens de serviço ficam ligados à linha activa `svc-NAME`, ao nome persistido
+  e à lista `API_SERVICE_ACCOUNTS`. Só lêem relatórios e dicionários, mesmo que
+  a linha tenha papel Admin; não enviam sugestões nem escrevem eventos/auditoria.
+- Swagger e README passam a anunciar também as oito rotas de utilização/auditoria
+  existentes na baseline, o login de serviço e as respostas 410 da gestão de
+  contas no modo activo. Novas contas Clerk recebem `global`, como já implementado.
+
+### Compatibilidade e activação
+
+O incremento MINOR anuncia a política opcional e as APIs de utilização que ainda
+não constavam das notas de versão. A opção continua desligada por omissão e
+preserva os contratos dos papéis locais nesse modo. Esta entrega não altera
+configurações, contas reais ou metadados Clerk.
+
+Antes de activar a opção, preparar claims e renovar os JWT. Um claim `role`
+não concede acesso e o Admin local não substitui `patientData` ou `admin`.
+Mudanças Clerk afectam JWT renovados; a desactivação local tem efeito no pedido
+seguinte, antes do cache. Clientes do modo activo têm de enviar um dashboard
+reconhecido também para ler dicionários; contas de serviço deixam de escrever
+visitas e sugestões. Gestão por `/auth/*` fica indisponível com 410 nesse modo,
+como já previsto pelo código anterior.
+
+O [plano de actualização](docs/update-plan-2026-11.md) separa a transição operacional
+das contas e a validação real SQL Server em etapas seguintes. As migrações de
+[desactivação](docs/user-deactivation.md) e de
+[utilização/auditoria](tools/sql/2026-11-05-usage-tables.sql) continuam a preceder
+a publicação. A revisão dos limites dos relatórios e do host Swagger permanece
+nas respectivas etapas; a versão do código não afirma publicação em produção.
+
 ## 2.0.0 — preparada para validação
 
 A versão anterior indicada pelo Swagger era `1.0.0`. Esta actualização reúne as

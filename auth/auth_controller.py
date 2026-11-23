@@ -192,7 +192,7 @@ class user_controller(_RetirableResource):
     @_active_account_required
     def get(self):
         """
-        Handle GET request all users
+        List active users in legacy mode; retired with PERMISSIONS_ENFORCED=1.
         ---
         tags:
             - Authentication
@@ -200,9 +200,11 @@ class user_controller(_RetirableResource):
             - Bearer: []
         responses:
             200:
-                description: Returns a list of all users.
+                description: Returns a list of active users in legacy mode.
             401:
                 description: Unauthorized
+            410:
+                description: Retired when PERMISSIONS_ENFORCED=1; manage users through Clerk.
             500:
                 description: An Error Occurred
         """
@@ -230,6 +232,8 @@ class user_controller(_RetirableResource):
         Handle POST request for user login.
         Requires username or email and password. Both identifiers, when supplied,
         must match the same unique local account. Clerk JWT authentication is independent.
+        With PERMISSIONS_ENFORCED=1, only configured service usernames and secrets
+        are accepted; human users authenticate through Clerk.
         ---
         tags:
             - Authentication
@@ -291,6 +295,8 @@ class user_controller(_RetirableResource):
                 description: Unauthorized
             403:
                 description: Forbidden
+            410:
+                description: Retired when PERMISSIONS_ENFORCED=1; manage users through Clerk.
             500:
                 description: An Error Occurred
         """
@@ -350,6 +356,8 @@ class user_controller(_RetirableResource):
                 description: Forbidden
             404:
                 description: Target user does not exist.
+            410:
+                description: Retired when PERMISSIONS_ENFORCED=1; Clerk deletion events deactivate accounts.
             500:
                 description: An Error Occurred
         """
@@ -401,6 +409,8 @@ class user_create_controller(_RetirableResource):
                 description: Caller has no local account with the Admin role
             422:
                 description: Malformed API JWT
+            410:
+                description: Retired when PERMISSIONS_ENFORCED=1; manage users through Clerk.
             500:
                 description: An Error Occurred
         """

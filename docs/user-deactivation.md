@@ -1,5 +1,13 @@
 # Desactivação lógica de utilizadores
 
+A partir de `2.1.0`, os exemplos de gestão por `/auth/*` abaixo aplicam-se à
+política desligada. Com `PERMISSIONS_ENFORCED=1`, esses endpoints devolvem 410;
+`user.deleted` assinado pelo Clerk continua a desactivar a conta com a mesma
+preservação de histórico e idempotência. Em ambos os modos, conta inactiva é
+recusada no pedido protegido de dados seguinte, antes de consultas/cache.
+Consultar a [matriz dos dois modos](access-control.md) e o
+[plano de actualização](update-plan-2026-11.md) para a transição operacional.
+
 Implementação na branch `feat/user-soft-deactivation`, a partir de `izi` no
 commit `fa03f28`. Destino de integração: `izi`. Não foi encontrado `AGENTS.md`
 no checkout nem nos directórios superiores verificados; foram respeitados os
