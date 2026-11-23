@@ -1,5 +1,10 @@
 # Melhorias prioritárias da API
 
+O [plano de actualização de Novembro de 2026](update-plan-2026-11.md) define o
+novo ciclo de correcções para permissões Clerk, contas legadas, utilização,
+validação SQL Server e publicação. O registo abaixo conserva as etapas do
+primeiro ciclo e os seus resultados históricos.
+
 Plano de execução acordado em 12 de Novembro de 2026, antes da implementação
 de doenças avançadas. Não são desenvolvidas etapas em paralelo. A etapa 1 foi
 integrada em `dev` e validada pelo utilizador. A partir da etapa 2, cada branch
