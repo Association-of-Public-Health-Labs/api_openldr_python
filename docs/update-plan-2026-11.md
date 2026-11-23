@@ -43,8 +43,8 @@ de nenhuma das cinco etapas abaixo.
 | Ordem | Branch | Entrega principal | Estado |
 | --- | --- | --- | --- |
 | 1 | `fix/auth-permission-consistency` | Autorização coerente entre a pipeline e os serviços | Validada pessoalmente pelo utilizador em 24/11/2026 |
-| 2 | `fix/legacy-permissions-rollout` | Transição segura das contas e da gestão via Clerk | Implementada; resultados no registo abaixo; aguarda validação pessoal |
-| 3 | `fix/usage-report-validation` | Validação e limites dos relatórios de utilização | Aguarda validação pessoal da Etapa 2 |
+| 2 | `fix/legacy-permissions-rollout` | Transição segura das contas e da gestão via Clerk | Validada pessoalmente pelo utilizador em 24/11/2026 |
+| 3 | `fix/usage-report-validation` | Validação e limites dos relatórios de utilização | Implementada; resultados no registo abaixo; aguarda validação pessoal |
 | 4 | `test/sqlserver-auth-usage` | Migrações e integração verificadas em SQL Server 2014 | Planeada; requer ambiente SQL de teste |
 | 5 | `docs/api-contract-release` | Contrato público consolidado e roteiro de publicação | Planeada |
 
@@ -163,6 +163,10 @@ Critérios de aceitação:
 - A reaplicação conserva contas inactivas, `updated_at`, histórico e eventos.
 - Verificar escrita/leitura com caracteres portugueses e a compatibilidade
   efectiva com SQL Server 2014, além da compilação SQLAlchemy.
+- Exercitar os seis relatórios com agregação/leituras por lotes da Etapa 3,
+  incluindo datas, sessões de 30/31 minutos, fronteiras de lotes, distinções de
+  caixa/espaços finais e os agrupamentos BIN2/DATALENGTH/VARBINARY. Registar
+  planos/índices e consumo no SQL de teste; o benchmark SQLite não os certifica.
 - Validar na API de teste login activo, desactivação, repetição, JWT API/Clerk
   anteriores e a conta activa de controlo, conforme o modo de autorização.
 - Testar recuperação de ligação interrompida em consultas de leitura: uma
@@ -346,3 +350,78 @@ Ficheiros desta entrega:
   [changelog](../CHANGELOG.md) e [orientações do projecto](../CLAUDE.md).
 - [Matriz de acesso](access-control.md), [roteiro operacional](permissions-rollout.md)
   e este [plano de actualização](update-plan-2026-11.md).
+
+## Registo de execução da Etapa 3
+
+O utilizador confirmou a Etapa 2 e autorizou a Etapa 3 em 24/11/2026.
+Branch `fix/usage-report-validation`, em worktree isolada a partir de `izi`
+no commit `0f5ef7c`. A versão passa a **2.1.2**, incluindo o Swagger pela
+constante central e as descrições dos seis relatórios. O template de host/esquemas
+local do utilizador foi preservado fora do commit desta melhoria.
+
+Os relatórios validam datas ISO estritas, datas representáveis em `DATETIME`,
+fim exclusivo e período anterior antes das consultas a eventos. O limite
+adoptado é a proposta de 366 dias inclusivos, configurável em
+`USAGE_REPORT_MAX_DAYS` ou `[Usage] report_max_days`. Valores inválidos ou
+repetidos de dashboard/limite e filtros não suportados devolvem 400.
+
+Contagens mensais, páginas e acessos usam agregação SQL. As sessões projectam
+três colunas por lotes de 1 000 eventos, com estado por utilizador/dashboard,
+preservando a fronteira de mais de 30 minutos. Nenhum evento é truncado.
+Os logs de falhas de utilização/auditoria e do auxiliar de acesso a pacientes
+passam a guardar só a classe da excepção e contexto fixo autorizado, sem SQL,
+parâmetros ou tracebacks. Visitas/acessos continuam a tolerar falhas de escrita;
+a auditoria administrativa continua a sinalizá-las com 500 e rollback.
+
+| Verificação | Resultado |
+| --- | --- |
+| Primeira execução de regressões antes da correcção | 95 falhas e 48 aprovados |
+| Casos novos após completar a cobertura | 174 aprovados, incluídos no conjunto dirigido |
+| Utilização, sessões, auditoria, pacientes, privacidade, permissões, serviços e Swagger | 718 aprovados |
+| Suite completa | 3 256 aprovados, 15 ignorados, nenhuma falha |
+| Equivalência dos seis relatórios | 6 003 eventos não ordenados e amostra de acessos; filtros, dois meses, empates e fronteiras preservados |
+| Compilação SQLAlchemy para SQL Server | DATEPART, GROUP BY, TOP, BIN2, DATALENGTH e VARBINARY verificados; não constitui execução real |
+| Benchmark do resumo, 100 000 eventos/200 contas sintéticas | Totais iguais: 200 utilizadores, 6 000 sessões, 30 por utilizador e anterior vazio |
+| Custo local da referência / implementação por lotes | Dois SELECT em ambas; 10,0871 s / 1,7049 s; pico Python 152,293 MiB / 1,080 MiB |
+| Swagger JSON/UI | HTTP 200, versão 2.1.2, seis contratos de período e limites 1–100 nos dois rankings |
+
+Os 15 casos ignorados mantêm os 14 SQL Server pendentes e um caso EID anterior.
+Foram usados SQLite, dados sintéticos e JWT assinados localmente, sem bases
+clínicas, Clerk ou SMTP reais. Não se alteraram contas ou configurações reais,
+nem se aplicaram migrações. A medição exclui a preparação, buffers nativos e
+CPU SQL; a execução/planos de SQL Server 2014 permanecem na Etapa 4.
+
+O [guia dos relatórios](usage-reports.md) documenta parâmetros, erros, complexidade,
+benchmark reproduzível e validação manual. A memória das sessões depende dos
+pares de utilizador/dashboard, e as respostas sem ranking dependem dos grupos;
+o limite de dias não garante um limite de volume. A activação/publicação exige
+a validação SQL real e as migrações existentes antes da versão da API.
+
+Validação pessoal antes de autorizar a Etapa 4:
+
+1. Confirmar Swagger 2.1.2 e um mês de dados conhecidos nos seis relatórios.
+   Rever campos, totais, período anterior, filtros e desempates dos rankings.
+2. Pedir um ano bissexto, exactamente o máximo configurado e um dia acima;
+   confirmar 200/200/400. Confirmar `9999-12-31,9999-12-31`, datas invertidas,
+   dashboard desconhecido/repetido e limite fora de 1–100 com HTTP 400.
+3. Confirmar que os relatórios agrupados não ignoram `dashboard` e que só os
+   rankings aceitam `limit`. Conferir 401/403 antes de validar filtros de pedidos
+   sem autenticação/administração.
+4. Em teste, validar a tolerância a falhas de visitas/acessos, o erro explícito
+   da auditoria e os logs sem conteúdo SQL ou parâmetros privados.
+5. O utilizador valida a API e integra pessoalmente em `dev`. A etapa seguinte
+   aguarda essa confirmação e uma base SQL Server 2014 descartável com as
+   protecções do harness de migrações; esta etapa não inicia essa operação.
+
+Ficheiros desta entrega:
+
+- [Relatórios](../usage/reports.py), [controladores e Swagger](../usage/controller.py),
+  [escritas de utilização/auditoria](../usage/service.py) e
+  [guarda de logging de pacientes](../utilities/controller_helpers.py).
+- [Regressões](../tests/test_usage_report_validation.py) e
+  [benchmark reproduzível](../tools/benchmark_usage_reports.py).
+- [Versão](../utilities/api_version.py), [README](../README.md),
+  [changelog](../CHANGELOG.md) e [orientações do projecto](../CLAUDE.md).
+- [Configuração por ambiente](../.env.example) e
+  [configuração INI](../configs/configs.ini.example).
+- [Guia de relatórios](usage-reports.md) e este [plano](update-plan-2026-11.md).

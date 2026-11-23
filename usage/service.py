@@ -20,9 +20,9 @@ def record_page_view(user_id, dashboard, page):
     try:
         db.session.add(UsageEvent(user_id=user_id, dashboard=dashboard, page=clean_page(page)))
         db.session.commit()
-    except Exception:
+    except Exception as exc:
         db.session.rollback()
-        logger.exception("Could not record page view for dashboard %s", dashboard)
+        logger.error("Could not record page view for dashboard %s (%s)", dashboard, type(exc).__name__)
 
 
 def count_rows(result):
@@ -45,9 +45,10 @@ def log_patient_access(user_id, path, row_count):
             row_count=row_count,
         ))
         db.session.commit()
-    except Exception:
+    except Exception as exc:
         db.session.rollback()
-        logger.error("Could not write patient access log for %s", clean_page(path), exc_info=True)
+        logger.error("Could not write patient access log for dashboard %s (%s)",
+                     dashboard_for_path(path) or "unknown", type(exc).__name__)
 
 
 def record_admin_action(actor_user_id, action, target_user_id, changes=None):

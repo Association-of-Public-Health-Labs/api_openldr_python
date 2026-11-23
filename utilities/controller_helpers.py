@@ -393,8 +393,8 @@ def run_reporting_endpoint(parse_fn, service_fn):
 
             if is_patient_request(request.path, dict(request.args.lists())):
                 log_patient_access(user_id, request.path, count_rows(response))
-        except Exception:
-            logger.exception("Patient access logging failed on %s", request.path)
+        except Exception as exc:
+            logger.error("Patient access logging failed on %s (%s)", _request_route(), type(exc).__name__)
     # Errors come back as (body, code); only a successful report is cached.
     if cache_key is not None and not isinstance(response, tuple):
         try:
