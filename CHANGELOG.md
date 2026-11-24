@@ -1,5 +1,28 @@
 # Histórico de versões da OpenLDR API
 
+## 2.1.3-rc.1 — candidata da Etapa 4, execução SQL pendente
+
+- A migração de utilização/auditoria passa a declarar `Utils` como destino,
+  confirmar a base, usar uma transacção e rejeitar colunas, chaves, defaults ou
+  índices incompatíveis. A reaplicação prevista conserva linhas/identidades;
+  a execução e rollback efectivos ainda exigem SQL Server de teste.
+- Harness reforçado para recusar qualquer tabela de utilizador preexistente,
+  configuração parcial e ligações a outra base, sem procurar credenciais da API.
+- Acrescentados 11 casos de integração a SQL Server 2014: autenticação e JWT nos
+  dois modos, histórico/reaplicação, relatórios, Unicode/agrupamentos, defaults,
+  alterações incompatíveis, repetição de leitura e plano/medição de volume.
+  Estes casos estão preparados, não certificados neste ambiente.
+- O executor `python -m tools.validate_sqlserver_stage` exige engine 12 e
+  compatibilidade 120. Falta de configuração dá código 2; casos SQL ignorados,
+  desmarcados ou falhados impedem código 0. Não usa SQLite como substituto.
+
+A versão central anuncia a candidata também no Swagger. Não há novas rotas nem
+mudança de permissões. A candidata permanece na branch isolada até executar os
+25 casos SQL reais e a suite completa. O [roteiro SQL](docs/sqlserver-validation.md)
+documenta as variáveis, permissões, limites, resultados disponíveis e a ordem de
+publicação: migrações verificadas antes da nova API. Não foi feito merge para
+`izi`, aplicada migração ou alterada conta real nesta preparação.
+
 ## 2.1.2 — validação e processamento dos relatórios de utilização
 
 - Os seis GET de utilização validam datas ISO estritas, limites de `DATETIME`

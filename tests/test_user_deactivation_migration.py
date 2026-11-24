@@ -14,20 +14,20 @@ cleanup. Only the target database name (USE and its guard) is substituted.
 No configured application database/credential is discovered or used implicitly.
 """
 
-import os
 import re
 from datetime import datetime
 from pathlib import Path
 
 import pytest
 
+from tools.sqlserver_test_target import (
+    CONNECTION_ENV, DATABASE_ENV, DATABASE_PATTERN, configured_target, inspect_target,
+)
+
 
 SQL_DIRECTORY = Path(__file__).resolve().parents[1] / "sql" / "auth"
 MIGRATION = SQL_DIRECTORY / "001_add_user_is_active.sql"
 VERIFICATION = SQL_DIRECTORY / "002_verify_user_is_active.sql"
-CONNECTION_ENV = "OPENLDR_DEACTIVATION_SQLSERVER_TEST_CONNECTION_STRING"
-DATABASE_ENV = "OPENLDR_DEACTIVATION_SQLSERVER_TEST_DATABASE"
-DATABASE_PATTERN = re.compile(r"OpenLDR_API_test_deactivation_[A-Za-z0-9_]{1,64}\Z")
 
 
 def _without_comments(sql):
@@ -143,41 +143,41 @@ class _SqlServerSandbox:
 
 @pytest.fixture
 def sqlserver_sandbox():
-    connection_string = os.environ.get(CONNECTION_ENV)
-    database = os.environ.get(DATABASE_ENV)
-    if not connection_string or not database:
+    try:
+        target = configured_target()
+    except ValueError as exc:
+        pytest.fail(str(exc), pytrace=False)
+    if target is None:
         pytest.skip("Real SQL Server test not configured; no T-SQL engine validation was performed")
-    if DATABASE_PATTERN.fullmatch(database) is None:
-        pytest.fail("SQL Server tests require an OpenLDR_API_test_deactivation_ disposable database")
 
     import pyodbc
 
     try:
-        connection = pyodbc.connect(connection_string, autocommit=True, timeout=5)
+        connection = pyodbc.connect(target.connection_string, autocommit=True, timeout=5)
         connection.timeout = 5
     except pyodbc.Error:
         pytest.fail("Could not connect to the explicitly configured SQL Server test database", pytrace=False)
 
+    started = False
     try:
-        sandbox = _SqlServerSandbox(connection, database)
-        actual_database = sandbox.scalar("SELECT DB_NAME();")
-        if actual_database != database:
-            pytest.fail("Connection selected a different database; SQL Server test refused to write")
-        major_version = int(str(sandbox.scalar("SELECT SERVERPROPERTY('ProductVersion');")).split(".")[0])
-        assert major_version >= 12, "SQL Server 2014 or newer is required"
-        assert sandbox.scalar("SELECT compatibility_level FROM sys.databases WHERE name = DB_NAME();") >= 120
-        existing_count = sandbox.scalar("""
-            SELECT COUNT(*) FROM sys.tables
-            WHERE name IN (N'openldr_api_user_users', N'openldr_api_user_logs');
-        """)
-        if existing_count:
-            pytest.fail("Test account/audit tables already exist; SQL Server test refused to write")
+        try:
+            inspect_target(connection, target)
+        except ValueError as exc:
+            pytest.fail(str(exc), pytrace=False)
+        except pyodbc.Error:
+            pytest.fail("Could not inspect the SQL Server test target", pytrace=False)
+        sandbox = _SqlServerSandbox(connection, target.database)
         sandbox.execute("BEGIN TRANSACTION;")
+        started = True
         yield sandbox
     finally:
-        cursor = connection.cursor()
-        cursor.execute("IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;")
-        connection.close()
+        try:
+            if started:
+                cursor = connection.cursor()
+                cursor.execute("IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;")
+                cursor.close()
+        finally:
+            connection.close()
 
 
 def test_sqlserver_migration_backfills_defaults_preserves_history_and_inactive_reapplication(sqlserver_sandbox):

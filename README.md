@@ -2,7 +2,10 @@
 
 A RESTful API for epidemiological and laboratory reporting, with endpoints for Tuberculosis (TB) GeneXpert, HIV Viral Load (VL), HIV EID, dictionary data, and user authentication.
 
-**Current code version: 2.1.2.** The release number and highlights are displayed in
+**Current code version: 2.1.3-rc.1 (candidate; Stage 4 SQL validation pending).**
+This candidate remains on the isolated branch until real SQL Server 2014 tests
+pass; see the [SQL validation runbook](docs/sqlserver-validation.md).
+The release number and highlights are displayed in
 Swagger at `/apidocs/` and in `info.version` at `/apispec_1.json`. See the
 [changelog](CHANGELOG.md) for changes and compatibility notes. Production rollout
 requires SQL Server migration validation and application of the
@@ -32,6 +35,7 @@ the new API version; see the [deployment guide](docs/user-deactivation.md).
 - [Deployment](#deployment)
 - [Environment Setup](#environment-setup)
 - [Testing](#testing)
+- [SQL Server 2014 integration and migration validation](docs/sqlserver-validation.md)
 - [Priority improvement stages](docs/priority-improvements.md)
 - [Troubleshooting](#troubleshooting)
 - [Error Handling](#error-handling)

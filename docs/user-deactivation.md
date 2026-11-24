@@ -150,10 +150,14 @@ python -m pytest -q
 ```
 
 O harness recusa outras bases, ligação a uma base diferente e tabelas de contas
-ou auditoria preexistentes. Só substitui o nome de destino nos scripts; o DDL e
+ou qualquer outra tabela de utilizador preexistente. Só substitui o nome de destino nos scripts; o DDL e
 os dados sintéticos ficam numa transacção exterior revertida no final. Testa
 backfill, INSERT sem a coluna, reaplicação com conta inactiva/data preservadas,
 histórico com foreign key, default em falta e rejeição de schema/base incorrectos.
+
+O [roteiro da Etapa 4](sqlserver-validation.md) acrescenta integração de contas,
+utilização e relatórios. O executor dessa etapa exige SQL Server 2014 real e
+não aceita casos SQL ignorados como aprovação; sem ligação explícita permanece pendente.
 
 ## Ordem de publicação
 

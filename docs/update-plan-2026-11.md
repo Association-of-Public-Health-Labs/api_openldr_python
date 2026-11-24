@@ -44,9 +44,9 @@ de nenhuma das cinco etapas abaixo.
 | --- | --- | --- | --- |
 | 1 | `fix/auth-permission-consistency` | Autorização coerente entre a pipeline e os serviços | Validada pessoalmente pelo utilizador em 24/11/2026 |
 | 2 | `fix/legacy-permissions-rollout` | Transição segura das contas e da gestão via Clerk | Validada pessoalmente pelo utilizador em 24/11/2026 |
-| 3 | `fix/usage-report-validation` | Validação e limites dos relatórios de utilização | Implementada; resultados no registo abaixo; aguarda validação pessoal |
-| 4 | `test/sqlserver-auth-usage` | Migrações e integração verificadas em SQL Server 2014 | Planeada; requer ambiente SQL de teste |
-| 5 | `docs/api-contract-release` | Contrato público consolidado e roteiro de publicação | Planeada |
+| 3 | `fix/usage-report-validation` | Validação e limites dos relatórios de utilização | Passagem à Etapa 4 autorizada pelo utilizador em 24/11/2026 |
+| 4 | `test/sqlserver-auth-usage` | Migrações e integração verificadas em SQL Server 2014 | Preparada na branch isolada; execução SQL pendente por falta de ligação de teste |
+| 5 | `docs/api-contract-release` | Contrato público consolidado e roteiro de publicação | Aguarda conclusão e validação pessoal da Etapa 4 |
 
 ## Etapa 1 Autorizar pedidos de forma coerente
 
@@ -425,3 +425,68 @@ Ficheiros desta entrega:
 - [Configuração por ambiente](../.env.example) e
   [configuração INI](../configs/configs.ini.example).
 - [Guia de relatórios](usage-reports.md) e este [plano](update-plan-2026-11.md).
+
+## Preparação da Etapa 4 — execução SQL pendente
+
+Em 24/11/2026, o utilizador autorizou a Etapa 4. Foi criada a worktree/branch
+`test/sqlserver-auth-usage` a partir de `izi` em `eb5cc6b`. A candidata anuncia
+**2.1.3-rc.1** no Swagger, README e changelog. A branch `izi` permanece na
+versão 2.1.2; não há merge desta preparação enquanto faltar validação SQL real.
+
+A verificação encontrou o driver ODBC 18 instalado, mas nenhuma das duas
+variáveis de teste configurada no processo, utilizador ou máquina. Não se
+usaram ligações do INI da API nem bases clínicas. Foi pedida a configuração
+de uma base SQL Server 2014 vazia e descartável; a execução dependente aguarda
+esse acesso. O [roteiro SQL](sqlserver-validation.md) documenta a preparação.
+
+Trabalho concluído na branch isolada:
+
+- Guarda comum de alvo explícito, recusa de configuração parcial, base diferente
+  e qualquer tabela de utilizador preexistente. Não procura credenciais da API.
+- Migração de utilização com destino `Utils`, transacção/rollback e validação
+  de colunas, PK/identidade, defaults UTC e índices. Conserva nomes/contrato e
+  não repara automaticamente alterações incompatíveis. Não executada em T-SQL.
+- Onze casos SQL novos, além dos 14 anteriores: fluxos HTTP de contas/JWT nos
+  dois modos, histórico e reaplicação, relatórios Unicode/agrupamentos/lotes,
+  defaults/identidades, rejeições e métricas/plano XML com 20 000 eventos.
+- Repetição de leitura com falha controlada na ligação de prova própria e
+  nova ligação ODBC no segundo ensaio, sem terminar sessões externas. Este
+  cenário não representa uma falha real do túnel de produção.
+- Executor que exige SQL Server 2014, major 12 e compatibilidade 120; uma versão
+  posterior não substitui essa certificação. Casos ignorados ou desmarcados
+  impedem sucesso. Opções pytest herdadas não podem ocultar os casos da etapa.
+
+| Verificação efectivamente disponível | Resultado |
+| --- | --- |
+| Guardas e contratos estáticos de migração | 37 aprovados; não executam T-SQL |
+| Conjunto dirigido de integração/guardas, regressões de contas/utilização, repetição e Swagger | 268 aprovados, 25 casos SQL ignorados |
+| Suite completa | 3 283 aprovados, 26 ignorados, nenhuma falha |
+| Executor da Etapa 4 | Código 2 por falta de configuração; não tentou uma ligação alternativa |
+| Swagger JSON/UI da candidata | HTTP 200 e versão 2.1.3-rc.1 |
+| Migrações, driver, reaplicação, relatórios e planos em SQL Server 2014 | **Não executados; continuam pendentes** |
+
+Os 26 ignorados são os 25 casos SQL e o caso EID pré-existente. Os testes
+de controlo usam doubles para verificar recusas e códigos de saída; não são
+evidência de uma base SQL acessível. Não foram aplicadas migrações, alteradas
+contas/configurações reais ou recolhidas métricas SQL. A configuração local
+Swagger em `izi` foi preservada.
+
+Para concluir: fornecer as duas variáveis do alvo descartável, executar
+`python -m tools.validate_sqlserver_stage` nesta worktree, resolver as falhas,
+registar os resultados efectivos e repetir a suite. Só então promover a versão
+final, rever a integração e fazer o merge para `izi`. A validação pessoal e o
+merge para `dev` continuam a cargo do utilizador; a Etapa 5 ainda não começou.
+
+Ficheiros preparados:
+
+- [Migração de utilização](../tools/sql/2026-11-05-usage-tables.sql),
+  [guarda de alvo](../tools/sqlserver_test_target.py) e
+  [executor](../tools/validate_sqlserver_stage.py).
+- [Harness de migração de contas](../tests/test_user_deactivation_migration.py),
+  [integração SQL nova](../tests/test_sqlserver_auth_usage.py) e
+  [testes das recusas](../tests/test_sqlserver_test_safety.py).
+- [Versão candidata](../utilities/api_version.py), [.env de exemplo](../.env.example),
+  [README](../README.md), [changelog](../CHANGELOG.md) e
+  [orientações do projecto](../CLAUDE.md).
+- [Roteiro SQL](sqlserver-validation.md), [guia de desactivação](user-deactivation.md)
+  e este [plano](update-plan-2026-11.md).
