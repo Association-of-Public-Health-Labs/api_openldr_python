@@ -1,6 +1,6 @@
 # Contrato público da OpenLDR API
 
-Contrato consolidado da versão **2.1.4**, Etapa 5 do
+Contrato consolidado da versão **2.1.5**, a partir da Etapa 5 do
 [plano de actualização](update-plan-2026-11.md). Os caminhos e métodos efectivos
 estão no Swagger, em `/apispec_1.json` e `/apidocs/`. Ambos são públicos; a
 visibilidade da documentação não concede acesso aos dados.
@@ -119,19 +119,36 @@ e [privacidade](patient-log-privacy.md).
 
 ## Swagger por ambiente
 
-Configurar **no ambiente do processo/serviço**; estas opções não são lidas do INI:
+O perfil é escolhido **no arranque**, lendo a branch deste checkout. A leitura
+suporta `.git` normal e ficheiro `gitdir` de worktrees, sem executar Git nem
+procurar outros repositórios ancestrais. Reiniciar a API depois de mudar a branch;
+o checkout de destino deve conter esta implementação.
 
-| Ambiente | `SWAGGER_HOST` | `SWAGGER_SCHEMES` |
+| Branch / perfil | Host | Esquemas, pela ordem publicada |
 | --- | --- | --- |
-| Local, omissões preservadas | `localhost:5000` | `http,https` |
-| Homologação | `dev.openldr.org.mz` | `https` |
-| Produção | `api.openldr.org.mz` | `https` |
+| `izi` / local | `localhost:5000` | `http,https` |
+| `dev` / homologação | `dev.openldr.org.mz` | `https,http` |
+| `master` / produção; aliases `main`, `prod`, `production` | `api.openldr.org.mz` | `https,http` |
 
-O host aceita nome/IP e porta opcional, sem esquema, caminho ou credenciais.
-Um valor vazio conserva a omissão local. Configuração inválida é recusada,
-sem repetir o valor no erro. A aplicação Python não carrega `.env`
-automaticamente. O operador deve fornecer o ambiente ao serviço e reiniciar
-os workers; Compose só o fornece ao contentor quando explicitamente configurado.
+Precedência:
+
+1. `SWAGGER_HOST` / `SWAGGER_SCHEMES`, quando preenchidos, substituem só o campo indicado.
+2. `OPENLDR_ENV=izi|dev|prod` escolhe explicitamente o perfil, sem ler Git.
+   Aceitam-se também `local`/`test`, `development` e `production`/`master`/`main`.
+3. Sem perfil explícito, usar a branch exacta da tabela. Branches de trabalho,
+   HEAD destacado, metadados ausentes/inválidos ou inacessíveis usam `izi`.
+
+Em instalações ZIP, contentores ou checkout destacado, configurar `OPENLDR_ENV`
+para o ambiente publicado; não depender do fallback local. Não se usa o host
+de pedidos ou headers encaminhados para escolher produção.
+
+O host explícito aceita nome/IP e porta opcional, sem esquema, caminho ou
+credenciais. Valores vazios mantêm o perfil seleccionado. Perfil/overrides
+inválidos são recusados sem repetir os seus valores. São opções do processo,
+não do INI; Python não carrega `.env` automaticamente. O operador deve fornecer
+o ambiente ao serviço e reiniciar todos os workers; Compose só fornece essas
+variáveis ao contentor quando explicitamente configurado. As opções alteram a
+documentação, não os binds SQL, permissões, portas WSGI ou certificados TLS.
 
 ## Verificação reutilizável
 

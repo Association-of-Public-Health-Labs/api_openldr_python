@@ -1,5 +1,26 @@
 # Histórico de versões da OpenLDR API
 
+## 2.1.5 — Swagger por branch e plano de implementação AD — 01/12/2026
+
+- O Swagger selecciona host e ordem dos esquemas no arranque: `izi` usa
+  localhost com HTTP primeiro; `dev` usa o host de homologação com HTTPS
+  primeiro; `master` (também `main`, `prod`, `production`) usa o host de produção
+  com HTTPS primeiro. Não é necessário editar/comentar valores ao trocar de branch.
+- Leitura de HEAD normal e de worktrees sem executar Git. Branches de trabalho,
+  checkout destacado ou metadados ausentes usam o perfil local. `OPENLDR_ENV`
+  selecciona explicitamente izi/dev/prod, incluindo instalações sem Git.
+- `SWAGGER_HOST` e `SWAGGER_SCHEMES` continuam a substituir campos individuais;
+  valores vazios preservam o perfil. Opções inválidas não são repetidas nos erros.
+- Acrescentado o [plano AD](docs/ad-implementation-plan.md), com recepção dos
+  indicadores, fontes, política de acesso, modelos/serviços/controladores/rotas,
+  testes e branches sequenciais. Fórmulas e endpoints aguardam os indicadores.
+
+PATCH compatível, sem novas rotas, migrações SQL ou alterações de autenticação.
+Reiniciar a API depois de alterar o checkout; a branch de destino deve receber
+esta versão. O perfil Swagger não altera os binds ou a configuração de segurança.
+Validação: 26 novos casos de selecção de ambiente; 3 371 testes aprovados e um
+caso EID anterior ignorado na suite completa, incluindo 25 casos SQL reais.
+
 ## 2.1.4 — contrato público e preparação das próximas integrações — 01/12/2026
 
 - Registo único de rotas partilhado pela aplicação, suite e ferramenta de

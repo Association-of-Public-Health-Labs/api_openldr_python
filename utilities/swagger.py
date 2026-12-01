@@ -1,21 +1,37 @@
 # utilities/swagger.py
 from copy import deepcopy
 import os
+from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
 from auth.roles import CANONICAL_ROLES
 from utilities.api_version import API_VERSION
 
-swagger_template = {
+_SWAGGER_PROFILES = {
+    "izi": ("localhost:5000", ("http", "https")),
+    "dev": ("dev.openldr.org.mz", ("https", "http")),
+    "prod": ("api.openldr.org.mz", ("https", "http")),
+}
+_PROFILE_NAMES = {
+    "izi": "izi", "local": "izi", "test": "izi",
+    "dev": "dev", "development": "dev",
+    "prod": "prod", "production": "prod", "master": "prod", "main": "prod",
+}
+_BRANCH_PROFILES = {"izi": "izi", "dev": "dev", "master": "prod", "main": "prod",
+                    "prod": "prod", "production": "prod"}
+
+_BASE_SWAGGER_TEMPLATE = {
     "swagger": "2.0",
     "info": {
         "title": "OpenLDR Analytics API",
         "description": (
             "OpenLDR epidemiological and laboratory reporting API."
             f"\n\n## What's new in {API_VERSION}\n\n"
-            "- API documentation supports SWAGGER_HOST and SWAGGER_SCHEMES per "
-            "deployment. Login uses credentials and the Clerk webhook uses Svix "
+            "- API documentation selects the izi/dev/production host and schemes "
+            "from the checkout branch at startup. OPENLDR_ENV selects an explicit "
+            "profile; SWAGGER_HOST and SWAGGER_SCHEMES override individual values. "
+            "Login uses credentials and the Clerk webhook uses Svix "
             "headers; neither requires a Bearer token. The documented endpoints "
             "remain visible to everyone; data access always requires authorization.\n"
             "- The usage/audit SQL migration verifies its target database and "
@@ -67,13 +83,7 @@ swagger_template = {
         }
     },
     "security": [{"Bearer": []}],
-    # "host": "dev.openldr.org.mz",  # Uncomment this line to use the development server
-    # "host": "api.openldr.org.mz",  # Uncomment this line to use the production server
-    # "host": "6cb88dcff631.ngrok-free.app",  # Uncomment this line to use ngrok
-    "host": "localhost:5000",  # Uncomment this line to use the local server
     "basePath": "/",
-    # "schemes": ["https", "http"],  # Uncomment this line to use both HTTP and HTTPS
-    "schemes": ["http", "https"],  # Uncomment this line to use both HTTP and HTTPS
     "tags": [
         {
             "name": "HIV Viral Load/Laboratories",
@@ -885,15 +895,49 @@ swagger_template = {
 }
 
 
-def build_swagger_template(environ=None):
-    """Copy the template and apply explicit process-level documentation settings.
+def _current_git_branch(project_root=None):
+    """Read this checkout's HEAD, including linked worktrees, without running Git.
 
-    Empty settings preserve the team's localhost/HTTP defaults. Hosts contain
+    Detached/missing/unreadable metadata has no deployment meaning. Never inspect
+    unrelated ancestor repositories or use request headers to select a profile.
+    """
+    root = Path(project_root) if project_root is not None else Path(__file__).resolve().parents[1]
+    try:
+        git_dir = root / ".git"
+        if git_dir.is_file():
+            marker = git_dir.read_text(encoding="utf-8").strip()
+            if not marker.startswith("gitdir:") or not marker[7:].strip():
+                return None
+            git_dir = Path(marker[7:].strip())
+            if not git_dir.is_absolute():
+                git_dir = root / git_dir
+        head = (git_dir / "HEAD").read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeError):
+        return None
+    prefix = "ref: refs/heads/"
+    return head[len(prefix):] if head.startswith(prefix) else None
+
+
+def build_swagger_template(environ=None):
+    """Select branch/profile defaults, then apply explicit documentation settings.
+
+    OPENLDR_ENV overrides branch detection; unknown/detached checkouts use izi.
+    Empty overrides preserve the selected profile's values. Hosts contain
     a hostname and optional port, without a URL scheme, path or credentials.
     Validation errors identify the setting without echoing its contents.
     """
     settings = os.environ if environ is None else environ
-    template = deepcopy(swagger_template)
+    requested_profile = settings.get("OPENLDR_ENV", "").strip().lower()
+    if requested_profile:
+        profile = _PROFILE_NAMES.get(requested_profile)
+        if profile is None:
+            raise ValueError("Invalid OPENLDR_ENV: expected izi, dev or prod")
+    else:
+        profile = _BRANCH_PROFILES.get(_current_git_branch(), "izi")
+    default_host, default_schemes = _SWAGGER_PROFILES[profile]
+    template = deepcopy(_BASE_SWAGGER_TEMPLATE)
+    template["host"] = default_host
+    template["schemes"] = list(default_schemes)
     host = settings.get("SWAGGER_HOST", "").strip()
     if host:
         try:
@@ -919,3 +963,8 @@ def build_swagger_template(environ=None):
             raise ValueError("Invalid SWAGGER_SCHEMES: expected http and/or https")
         template["schemes"] = schemes
     return template
+
+
+# Compatibility for existing imports. The running app calls the builder again
+# with its process environment; this exported snapshot only selects Git defaults.
+swagger_template = build_swagger_template({})

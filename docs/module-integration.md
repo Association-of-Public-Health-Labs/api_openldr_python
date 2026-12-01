@@ -5,6 +5,10 @@ permissões novas. Seguir o [contrato público](api-contract.md) e o
 [roteiro de integração/publicação](release-checklist.md), com uma entrega
 pequena, validada e integrada de cada vez.
 
+O [plano específico AD](ad-implementation-plan.md) detalha a recepção dos
+indicadores, as branches sequenciais e a implementação por camadas antes de
+avançar para EPTS.
+
 ## Estado verificado
 
 | Área | Existe | Falta antes de publicar |

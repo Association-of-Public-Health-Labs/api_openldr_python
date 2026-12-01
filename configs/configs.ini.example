@@ -44,7 +44,7 @@ report_max_days = 366
 [Auth]
 ; Optional comma-separated configured local service usernames.
 api_service_accounts =
-; PERMISSIONS_ENFORCED, SWAGGER_HOST and SWAGGER_SCHEMES are process variables;
+; OPENLDR_ENV, PERMISSIONS_ENFORCED, SWAGGER_HOST and SWAGGER_SCHEMES are process variables;
 ; see .env.example. They are not read from this INI.
 
 

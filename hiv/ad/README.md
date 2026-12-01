@@ -5,6 +5,8 @@ Os pacotes actuais são placeholders: não há modelos de dados ou rotas AD
 registadas na aplicação. O bind `ad` existente não define por si as tabelas,
 os indicadores ou o acesso.
 
+O [plano de implementação AD](../../docs/ad-implementation-plan.md) organiza
+as entregas a partir dos indicadores que o utilizador irá fornecer.
 Antes de implementar, preencher o
 [contrato do indicador](../../docs/templates/indicator-contract.md) e seguir a
 [integração AD/EPTS](../../docs/module-integration.md). A primeira entrega deve

@@ -645,3 +645,59 @@ a política AD nos dois modos. Só depois implementar um conjunto de cada vez.
 Para EPTS faltam URL/IDs e consultas/filtros dos reports Metabase e a escolha
 dos primeiros 1–3 reports. O motor e a origem não foram presumidos, nem foram
 criados binds, credenciais, permissões ou endpoints EPTS nesta etapa.
+
+## Complemento 2.1.5 — Swagger automático e plano AD — 01/12/2026
+
+Por pedido do utilizador, a branch isolada `fix/swagger-branch-environment`
+parte de `izi` em `755b428`. Substitui a edição manual de hosts/esquemas por
+selecção no arranque, sem alterar as 167 operações, autenticação ou bases SQL.
+
+| Branch | Host | Ordem dos esquemas |
+| --- | --- | --- |
+| `izi` | `localhost:5000` | `http,https` |
+| `dev` | `dev.openldr.org.mz` | `https,http` |
+| `master`, aliases `main`/`prod`/`production` | `api.openldr.org.mz` | `https,http` |
+
+O repositório possui `master` como branch principal existente; a associação
+a produção foi explicitada durante esta entrega. A leitura usa o HEAD deste
+checkout e suporta ficheiros `gitdir` de worktrees, sem executar Git. Branches
+de trabalho, HEAD destacado ou metadados indisponíveis usam o perfil local.
+`OPENLDR_ENV` escolhe explicitamente o perfil em instalações sem Git;
+`SWAGGER_HOST`/`SWAGGER_SCHEMES` mantêm precedência por campo. Valores vazios
+conservam o perfil. Reiniciar depois de mudar de checkout; os destinos precisam
+de receber esta versão antes de beneficiar da selecção automática.
+
+O [plano de implementação AD](ad-implementation-plan.md) organiza a recepção
+dos indicadores, contratos de fonte/contagem/filtros, política AD e entregas
+sequenciais de CrAg, TB-LAM e CD4, por modelos, serviços, controladores e rotas.
+Não presume fórmulas, campos ou resultados ainda não fornecidos. A primeira
+fase aguarda os indicadores; EPTS continua numa fase posterior separada.
+
+| Verificação executada | Resultado |
+| --- | --- |
+| Novos testes de perfis/precedência/metadata Git | 26 aprovados |
+| Conjunto dirigido, incluindo contrato/Swagger existente | 64 aprovados |
+| Suite completa com SQL de teste explícito | 3 371 aprovados, 1 ignorado; 53,48 s; código 0 |
+| Casos SQL nativos | 25 executados e aprovados, nenhum ignorado |
+| Único caso ignorado | EID anterior, `single-row route` |
+| Contrato público | Código 0; 167 operações/caminhos, Swagger JSON/UI 200 |
+| Limpeza SQL após a suite | SQL Server major 12, compatibilidade 120, zero tabelas de utilizador |
+
+A ligação SQL usou o alvo descartável previamente fornecido, carregando apenas
+as duas variáveis de teste. O certificado foi aceite só no processo de ensaio,
+com encriptação preservada; nenhum ficheiro local, conta ou configuração real
+foi alterado. Não há migração nova e os dados sintéticos foram revertidos.
+
+Ficheiros desta entrega:
+
+- [Selecção Swagger](../utilities/swagger.py), [versão](../utilities/api_version.py),
+  [novos testes](../tests/test_swagger_branch_environment.py) e
+  [regressões do contrato](../tests/test_api_contract_release.py).
+- [Exemplo de ambiente](../.env.example), [exemplo INI](../configs/configs.ini.example),
+  [README](../README.md), [changelog](../CHANGELOG.md) e [orientações](../CLAUDE.md).
+- [Contrato público](api-contract.md), [publicação](release-checklist.md),
+  [integração](module-integration.md), [entrada AD](../hiv/ad/README.md),
+  [plano AD](ad-implementation-plan.md) e este registo.
+
+Entrega local em `izi` depois dos controlos, preservando as branches `dev` e
+`master` para integração posterior conforme a validação/instrução do utilizador.

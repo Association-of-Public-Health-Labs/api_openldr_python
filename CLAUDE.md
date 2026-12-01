@@ -83,6 +83,13 @@ and policy classification, not runtime authorization or business correctness.
 See [the public contract](docs/api-contract.md),
 [release checklist](docs/release-checklist.md) and
 [AD/EPTS guide](docs/module-integration.md).
+Swagger defaults are selected at startup from this checkout's Git HEAD,
+including linked worktrees: izi local, dev homologation, master/main/prod/production
+production. OPENLDR_ENV overrides detection; SWAGGER_HOST/SWAGGER_SCHEMES override
+individual values. Unknown/detached/missing metadata uses izi; packaged services
+must set the intended profile. Restart after checkout changes. The
+[AD implementation plan](docs/ad-implementation-plan.md) awaits user-provided
+indicators before models, queries and public routes are implemented.
 AD packages remain placeholders and Clerk recognizes only vl/eid/tb; do not
 publish new AD/EPTS paths or broaden service permissions without an explicit
 access-policy change and approved source/indicator contract.
