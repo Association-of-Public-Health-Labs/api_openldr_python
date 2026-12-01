@@ -771,3 +771,53 @@ Durante a execução, o utilizador aprovou as regras iniciais CD4 e autorizou a
 primeira implementação, com evolução futura. Após merge técnico em `izi`,
 seguir para AD-03 numa branch própria: dois endpoints CD4, campos/datas/chaves
 explicitados, testes e versão MINOR. `dev` continua para integração manual.
+
+## AD-03 — dois endpoints CD4 iniciais — 01/12/2026
+
+Branch `feat/ad-cd4-first-indicators`, base `izi` em `f9cd1cd`.
+Após aprovação inicial do utilizador, implementados GET
+`/hiv/ad/cd4/summary/indicators/` e
+`/hiv/ad/cd4/summary/indicators_by_month/`. API **2.2.0**, **169 operações**.
+O [contrato CD4 v1](cd4-api.md) documenta fonte, métricas, pedidos, respostas,
+filtros, publicação e limites da primeira entrega.
+
+Usa `dbo.CD4`, bind `ad`, `RegisteredDateTime`, `EncryptedPatientID`, `CD4Count`.
+Última linha por pessoa, numérico ≥0 sem rejeição, baixo <200; séries mensais
+independentes dos distincts do período. Conta registos laboratoriais, sem
+presumir população de pedidos EPTS. Projecção Core sem PK inventada; sem
+`create_all`, DDL da fonte, pacientes individuais ou batches SQL expostos por HTTP.
+Preservada a política AD-02; cache AD não foi activado nesta entrega.
+
+Validação: **64 novos testes**, incluindo **11 SQL nativos**; suite completa
+**3 558 aprovados, um skip EID anterior** em 79,07 segundos; gate **54/54 SQL**.
+Motor SQL Server 2014, major 12/compatibilidade 120, alvo explicitamente
+descartável e revertido. Contrato Swagger 2.2.0/169 caminhos sem problemas.
+Casos incluem contagens, filtros/idades, NULL/vazio, fronteiras, repetidos,
+rejeição, calendário, total distinto mensal/período, IDs ambíguos, JWT
+anterior à inactivação e erros genéricos sem dados sensíveis.
+
+Ficheiros alterados nesta entrega:
+
+- [Projecção CD4](../hiv/ad/cd4/models/cd4.py),
+  [serviços](../hiv/ad/cd4/services/cd4_summary.py),
+  [controladores](../hiv/ad/cd4/controllers/cd4_summary.py),
+  [rotas CD4](../hiv/ad/cd4/routes.py), [agregador AD](../hiv/ad/routes.py),
+  [schemas Swagger](../hiv/ad/cd4/swagger.py),
+  [registo comum](../utilities/route_registry.py),
+  [Swagger comum](../utilities/swagger.py) e [versão](../utilities/api_version.py).
+- [Testes HTTP/contrato](../tests/test_cd4_api.py) e
+  [integração SQL](../tests/test_sqlserver_cd4_api.py).
+- [Contrato CD4](cd4-api.md), [README](../README.md),
+  [orientações](../CLAUDE.md), [changelog](../CHANGELOG.md),
+  [acesso](access-control.md), [rollout](permissions-rollout.md),
+  [contrato público](api-contract.md), [publicação](release-checklist.md),
+  [inventário](ad-dashboard-indicators.md), [proposta HTTP](ad-endpoint-plan.md),
+  [plano AD](ad-implementation-plan.md), [módulos](module-integration.md),
+  [entrada AD](../hiv/ad/README.md) e este registo.
+
+Merge técnico local em `izi` depois dos controlos. Aceitação contra dados reais
+e desempenho de produção permanecem separados da certificação com fixtures.
+O utilizador valida esta primeira versão antes de iniciar TB-LAM ou integrar
+manualmente em `dev`. Não há migração nova; configurar/verificar bind AD antes
+de publicar a API. Worktrees concluídas são removidas só depois de integradas
+e limpas, conservando branches/histórico e configurações locais.

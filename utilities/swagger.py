@@ -6,6 +6,7 @@ import re
 from urllib.parse import urlsplit
 
 from auth.roles import CANONICAL_ROLES
+from hiv.ad.cd4.swagger import AD_DEFINITIONS, AD_PARAMETERS
 from utilities.api_version import API_VERSION
 
 _SWAGGER_PROFILES = {
@@ -28,6 +29,11 @@ _BASE_SWAGGER_TEMPLATE = {
         "description": (
             "OpenLDR epidemiological and laboratory reporting API."
             f"\n\n## What's new in {API_VERSION}\n\n"
+            "- Two aggregate CD4 endpoints are available under /hiv/ad/cd4/summary/: "
+            "indicators/ and indicators_by_month/. CD4 v1 uses laboratory registrations, "
+            "latest rows per person, numeric absolute results and <200 cells. "
+            "Required inclusive dates (up to 366 days), requesting geography and "
+            "age filters; no patient identifiers. Clerk requires explicit ad.\n"
             "- AD access preparation: the Clerk dashboard ad is explicit and "
             "independent of patientData/admin. Services retain vl/eid/tb only, "
             "and the initial permission migration does not grant ad. Usage "
@@ -897,6 +903,11 @@ _BASE_SWAGGER_TEMPLATE = {
         },
     },
 }
+
+
+_BASE_SWAGGER_TEMPLATE["parameters"].update(AD_PARAMETERS)
+_BASE_SWAGGER_TEMPLATE["definitions"].update(AD_DEFINITIONS)
+_BASE_SWAGGER_TEMPLATE["tags"].append({"name": "HIV Advanced Disease/CD4", "description": "Aggregate CD4 v1 laboratory indicators."})
 
 
 def _current_git_branch(project_root=None):

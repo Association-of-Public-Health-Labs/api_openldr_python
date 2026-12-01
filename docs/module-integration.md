@@ -16,7 +16,7 @@ clínicos de AD já precisam das fontes EPTS durante esta fase.
 
 | Área | Existe | Falta antes de publicar |
 | --- | --- | --- |
-| AD | [Estrutura](../hiv/ad/) de `crag`, `tblam`, `cd4`; bind `ad`/`DB_HIV_AD`; papel legado e capacidade Clerk `ad` explícita; DDL/indicadores recebidos e [SQL candidato](../sql/ad/README.md) | Validar regras/códigos/fontes clínicas e implementar modelos/controladores/rotas |
+| AD | [Dois endpoints CD4 v1](cd4-api.md) em 2.2.0, bind `ad`/`DB_HIV_AD`, política AD explícita e testes SQL nativos; [SQL candidato](../sql/ad/README.md) dos outros ensaios | Aceitar CD4 inicial e implementar TB-LAM/CrAg; fechar fontes clínicas |
 | EPTS | Reports actualmente no Metabase, segundo o utilizador | URL/IDs, consultas, filtros, motor/fonte, resultados de referência e política de acesso |
 
 Não foram recebidos IDs/SQL de reports EPTS nesta preparação. Não existe
