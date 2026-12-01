@@ -12,8 +12,9 @@ codificar nas queries nem prova de paridade com as fontes laboratoriais.
 
 Estado original AD-01: SQL laboratorial candidato, sem endpoints publicados
 na versão 2.1.5. O utilizador aprovou depois as regras iniciais CD4 em
-01/12/2026. AD-02 preparou o acesso em 2.1.6 e AD-03 implementou os dois
-[endpoints CD4 v1](cd4-api.md) em **2.2.0**. Este inventário conserva a referência
+01/12/2026. AD-02 preparou o acesso em 2.1.6 e AD-03 implementou CD4 em 2.2.0.
+A correcção **3.0.0** publica [dois agregados e pacientes protegidos](cd4-api.md).
+Este inventário conserva a referência
 das imagens; ligação EPTS, TB-LAM e CrAg continuam pendentes de fecho.
 
 ## Inventário das imagens
@@ -88,8 +89,11 @@ fornecido declara IDENTITY, mas não uma constraint de chave primária/única.
   no período, e em separado em cada mês. Ordem: data seleccionada DESC, id DESC.
   IDs duplicados recusam a execução. A última linha inválida/rejeitada
   substitui a anterior, sem recuperar silenciosamente um resultado antigo.
-- **CD4:** escolher uma coluna absoluta entre `CD4Count`, `PoCCD4Count` e
-  `CD4FinalResult`, sem combinar campos. TRY_CONVERT exacto para decimal,
+- **CD4 (contrato HTTP confirmado):** usar apenas `CD4FinalResult`, sem fallback
+  para `CD4Count`/`PoCCD4Count`. Registos por `RegisteredDateTime`; testes por
+  `AnalysisDateTime` ou `AuthorisedDateTime`. Os candidatos SQL AD-01 abaixo
+  conservam uma data configurável comum e não substituem esse contrato.
+  TRY_CONVERT exacto para decimal,
   valor ≥0 e código/descrição de rejeição vazios para disponibilidade candidata.
   Baixo: valor `<200` por defeito, ajustável de forma explícita. Não faz
   diagnóstico de DAH nem resolve critérios pediátricos.

@@ -1,7 +1,7 @@
 # API AD — proposta de endpoints, controladores e serviços
 
-Estado: **duas rotas CD4 implementadas em 2.2.0; restantes rotas propostas**.
-O [contrato CD4 v1](cd4-api.md) fecha os campos/nomes/filtros da primeira versão;
+Estado: **três rotas CD4 implementadas em 3.0.0; restantes rotas propostas**.
+O [contrato CD4 corrigido](cd4-api.md) fecha os campos/nomes/filtros da primeira versão;
 este documento conserva a proposta para as entregas seguintes. As imagens e o
 Power BI são referências para os dados da API. A entrega é backend: SQL,
 modelos, serviços, controladores, autorização, testes e documentação Swagger.
@@ -18,8 +18,9 @@ endpoint reúne indicadores relacionados; um gráfico não exige outra rota.
 
 | Ordem | Caminho proposto | Conteúdo | Dependência |
 | --- | --- | --- | --- |
-| 1 | `/hiv/ad/cd4/summary/indicators/` | Pedidos/população, resultado disponível, CD4 baixo e percentagens (T01–T05) | Fechar CD4, datas, unidade de contagem e diferença pedidos/resultados |
+| 1 | `/hiv/ad/cd4/summary/indicators/` | Registos, pessoas testadas, resultado disponível, CD4 baixo e percentagens | Implementado; pedidos de rastreio EPTS não inferidos |
 | 1 | `/hiv/ad/cd4/summary/indicators_by_month/` | Mesmas bases CD4 por ano/mês | Mesmo contrato, distincts recalculados por mês |
+| 1 | `/hiv/ad/cd4/patients/by_facility/` | Pacientes paginados no recorte geográfico/temporal | Implementado; AD + patientData ou Admin legado |
 | 2 | `/hiv/ad/tblam/summary/indicators/` | Pessoas com resultado TB-LAM, positivos e positividade do ensaio | Mapa de resultados, estados, pessoas e data; população própria de TB-LAM |
 | 3 | `/hiv/ad/crag/summary/indicators/` | Pessoas com resultado, positivos e positividade CrAg, por `specimen_type` | Mapa sérico/LCR e resultados; população própria de CrAg |
 | 3 | `/hiv/ad/summary/testing_cascade/` | CD4 → TB-LAM e CD4 → CrAg sérico → LCR (T01–T15) | Chave comum, elegibilidade, janela e denominadores aprovados |
@@ -35,7 +36,7 @@ substituem os subconjuntos da cascata. A query SQL candidata actual prepara a
 cascata e CD4; os serviços isolados TB-LAM/CrAg precisarão de queries próprias
 quando fechar o contrato do ensaio.
 
-Os **dois endpoints CD4** estão implementados após AD-02 e aprovação inicial.
+Os **dois agregados e o drill-down de pacientes CD4** estão implementados após AD-02 e aprovação inicial.
 Registar cada conjunto só quando tiver serviço e testes. Séries mensais próprias
 TB-LAM/CrAg serão acrescentadas se existir necessidade de consumo confirmada.
 
@@ -46,11 +47,11 @@ validação AD própria, preservando o contrato dos domínios actuais.
 
 | Parâmetro | Proposta para AD |
 | --- | --- |
-| `interval_dates` | Obrigatório inicialmente, duas datas ISO `YYYY-MM-DD`, lista ou separadas por vírgula como no parser comum; rejeitar inválido/invertido antes da query |
+| `interval_dates` | Opcional (janela comum de 12 meses); quando indicado, duas datas ISO `YYYY-MM-DD`, lista ou separadas por vírgula como no parser comum; rejeitar inválido/invertido antes da query |
 | `province`, `district` | Opcionais, repetíveis; filtros parametrizados com consistência da hierarquia |
-| `health_facility` | Código US solicitante; não misturar nome/código |
+| `health_facility` | Nome exacto de RequestingFacilityName, como nos outros módulos |
 | `facility_type` | Agregação `province`, `district` ou `health_facility`; validar enum |
-| `disaggregation` | Booleano; falso devolve total, verdadeiro devolve o nível geográfico seleccionado com total separado |
+| `disaggregation` | Falso mantém o nível (província por defeito); verdadeiro desce província/distrito/unidade |
 | `age_group` | Opcional: `lt15`, `ge15`; omisso inclui idade desconhecida com qualidade explicitada |
 | `specimen_type` | No CrAg isolado: `serum` ou `csf`, obrigatório para evitar mistura de amostras |
 | `art_status` | Só nas rotas clínicas após confirmar categorias/fonte; rejeitar numa rota que ainda não o suporte |
@@ -65,41 +66,20 @@ do **servidor/indicador**. Não expor `AcceptCandidateRules`, SQL, nomes de
 tabelas/colunas ou mapas pelo endpoint. Fuso, latência e limites de intervalo
 serão fechados com a fonte e testes de volume. Parâmetros não suportados → 400.
 
-## Respostas propostas
+## Respostas
 
-Um esquema comum aos novos agregados AD, sem alterar respostas de VL/DPI/TB.
-Exemplo **sintético**, dependente do contrato CD4 aprovado:
+O [contrato CD4 corrigido](cd4-api.md) prevalece: array de agregados com
+`requesting_facility`, província por defeito e desagregação para distrito/US.
+Pacientes usam o envelope paginado comum. O envelope inicial `data/meta/totals`
+foi retirado. Registos: `RegisteredDateTime`; testes: `AnalysisDateTime` ou
+`AuthorisedDateTime`; resultado final: `CD4FinalResult`, sem fallback.
 
-```json
-{
-  "data": [{
-    "requested_patients": 100,
-    "result_available_patients": 80,
-    "low_cd4_patients": 20,
-    "result_available_percent": 80.0,
-    "low_cd4_percent": 25.0
-  }],
-  "meta": {
-    "period_start": "2026-10-01",
-    "period_end": "2026-10-31",
-    "unit": "patients",
-    "geography": "requesting",
-    "group_by": "total",
-    "definition_version": "ad-cd4-v1"
-  }
-}
-```
-
-`requested_patients` só terá esse nome se a fonte comprovar pedidos. Não
-renomear todas as linhas CD4 para pedidos de rastreio. Se só houver resultados
-laboratoriais, fechar um contrato desse âmbito e adiar o indicador de pedidos.
-
-Séries acrescentam `year`/`month`; desagregações incluem códigos/nomes da
-geografia. Total separado de linhas locais; recalcular distincts entre níveis e
-meses. Meses vazios precisam de calendário acordado no serviço. Percentagens
-0–100, duas casas e bases presentes quando aplicável; denominador zero → null,
-população existente sem eventos → zero. Falta da fonte/regra não significa zero:
-o endpoint dependente ainda não é publicado.
+Séries acrescentam `year`/`month`; nunca somar pessoas entre meses para obter
+distincts do período. Percentagens com duas casas, denominador zero → null.
+Disponíveis/testados e baixos/disponíveis são bases da mesma população de
+testes. Não inferir pedidos EPTS ou cobertura de uma coorte a partir da razão
+entre registos e testes de datas diferentes. As rotas futuras devem conservar
+as estruturas comuns e fechar o seu próprio contrato antes da publicação.
 
 Erros: 400 para filtros, 401 para conta/JWT inválido ou inactivo, 403 sem
 capacidade AD e 500 genérico para falha inesperada, pela
@@ -108,10 +88,10 @@ identificadores de pacientes em respostas/logs de erro.
 
 ## Organização da implementação
 
-- **Modelos:** futuros `Cd4Data`, `TbLamData`, `CryptococcusData` nos respectivos
-  [pacotes AD](../hiv/ad/), bind `ad`. Confirmar unicidade do `id` antes de o
-  declarar identidade ORM: IDENTITY não prova PK no DDL recebido. Mapear campos
-  necessários, sem `create_all` na base existente.
+- **Modelos:** CD4 usa a Table Core completa de 108 colunas; futuros
+  `TbLamData`/`CryptococcusData` nos respectivos [pacotes AD](../hiv/ad/), bind
+  `ad`. Confirmar unicidade do `id` antes de declarar identidade ORM: IDENTITY
+  não prova PK no DDL recebido. Sem `create_all` na base existente.
 - **Serviços por ensaio:** parsing/validação AD, queries parametrizadas,
   classificação, deduplicação e agregação. Traduzir a lógica SQL aprovada para
   consultas de serviço. Não executar batches manuais com `USE`/`GO` pelo
@@ -130,7 +110,7 @@ identificadores de pacientes em respostas/logs de erro.
 AD-02, implementada na versão 2.1.6, prepara modo legado `ad`/`global`/`Admin`
 para agregados e capacidade Clerk `ad` explícita. Serviços sem AD
 até decisão explícita. Preservar regras de administração/pacientes; esta entrega
-não cria pesquisas individuais. Verificar conta activa antes de cache/consultas.
+inclui pesquisa paginada por unidade com autorização de pacientes. Verificar conta activa antes de cache/consultas.
 
 Testar 200/400/401/403, inactivação/JWT anterior, isolamento VL/DPI/TB/AD, cache,
 vazio/NULL, parâmetros e Swagger. Serviços precisam de referência aprovada e
@@ -139,6 +119,7 @@ iguais entre totais/séries/cascatas, sem média de taxas.
 
 Primeiros endpoints: MINOR **2.2.0**, com README/Swagger/changelog e nenhuma
 migração nova. A preparação de acesso foi 2.1.6 (167 operações); a entrega CD4
-passa a 169 operações. O contrato CD4 fechado prevalece sobre os exemplos
+passou a 169 operações. A correcção 3.0.0 acrescenta pacientes
+e passa a 170, substituindo o envelope CD4, resultado e datas iniciais. O contrato CD4 fechado prevalece sobre os exemplos
 iniciais de resposta e nomes propostos acima. Branch
 isolada → testes → merge `izi`; utilizador valida e integra depois em `dev`.

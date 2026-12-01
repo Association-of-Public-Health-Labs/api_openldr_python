@@ -2,7 +2,7 @@
 
 A RESTful API for epidemiological and laboratory reporting, with endpoints for Tuberculosis (TB) GeneXpert, HIV Viral Load (VL), HIV EID, advanced HIV disease CD4 aggregates, dictionary data, and user authentication.
 
-**Current code version: 2.2.0.**
+**Current code version: 3.0.0.**
 The [public contract](docs/api-contract.md), [release checklist](docs/release-checklist.md)
 and [AD/EPTS integration guide](docs/module-integration.md) consolidate the
 current API and the requirements for the next domains. New modules share one
@@ -14,7 +14,7 @@ received indicators, [candidate SQL](sql/ad/README.md) and an
 [endpoint proposal](docs/ad-endpoint-plan.md) for models, services and controllers.
 AD access is prepared in both modes; Clerk requires an explicit `ad` grant and
 services retain VL/EID/TB only. Usage events/reports accept `ad`.
-The first [CD4 v1 endpoints](docs/cd4-api.md) expose period and monthly aggregates;
+The [CD4 endpoints](docs/cd4-api.md) expose period/monthly geographic aggregates and a protected patient drill-down;
 TB-LAM, CrAg and clinical EPTS routes remain pending.
 Stage 4 passed all 25 native SQL Server 2014 integration cases on 1 December
 2026; see the [SQL validation runbook](docs/sqlserver-validation.md). Personal
@@ -131,8 +131,8 @@ OpenLDR_API/
 ### Active Route Modules
 
 The application and tests register the following modules through the shared
-[route registry](utilities/route_registry.py). AD publishes the two CD4 v1
-aggregates; the remaining AD/EPTS routes follow the
+[route registry](utilities/route_registry.py). AD publishes two CD4 aggregates and a protected patient
+drill-down; the remaining AD/EPTS routes follow the
 [integration guide](docs/module-integration.md).
 
 | Module | Prefix | Route file |
@@ -576,7 +576,7 @@ grant; service accounts have no AD grant in either mode, even with SQL Admin.
 
 Each account has one stored role. `dpi` uses the existing `/hiv/eid/*` URLs,
 `tb_gx` uses `/tb/gx/*`, and `tb_cl` uses `/tb/cultura/*`. AD permissions reserve
-`/hiv/ad/*`; the first two CD4 aggregates are implemented in 2.2.0. With enforcement off, the API checks the stored role on
+`/hiv/ad/*`; CD4 has two aggregates and a protected patient drill-down in 3.0.0. With enforcement off, the API checks the stored role on
 each request, before the report cache, using the verified JWT subject. A role
 claim in a token cannot override the local account. Cross-subdivision requests
 return 403. Shared `/dict/*` endpoints now require an authenticated, assigned role.
@@ -689,8 +689,11 @@ and the publication order. No production migration is executed automatically.
 Follow the [release checklist](docs/release-checklist.md): validate in test,
 apply/verify account and usage migrations before the API, prepare accounts and
 claims, deploy and restart every worker, then check authorized/denied requests.
-Version 2.2.0 introduces no new SQL migration. Configure the existing AD bind
-for `HivAdvancedDisease.dbo.CD4` and verify the [CD4 v1 contract](docs/cd4-api.md).
+Version 3.0.0 introduces no new SQL migration. Configure the existing AD bind
+for `HivAdvancedDisease.dbo.CD4` and verify the [corrected CD4 contract](docs/cd4-api.md). Consumers must adapt to the aggregate array,
+province default, facility names and separate registration/test dates. Results
+use CD4FinalResult only; patient pages require the existing patient permission.
+Other modules keep their contracts. This breaking CD4 correction explains the major version.
 
 Swagger reads this checkout's branch at startup, including linked worktrees:
 `izi` uses `localhost:5000` / `http,https`; `dev` uses `dev.openldr.org.mz` /

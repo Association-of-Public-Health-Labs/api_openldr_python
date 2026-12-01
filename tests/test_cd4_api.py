@@ -53,10 +53,10 @@ def test_cd4_denies_missing_token_and_other_dashboard_before_query(client, persi
 
 
 @pytest.mark.parametrize("query", [
-    {}, {"interval_dates": "bad"}, {"interval_dates": "2026-02-30,2026-03-01"},
+    {"interval_dates": "bad"}, {"interval_dates": "2026-02-30,2026-03-01"},
     {"interval_dates": "2026-10-31,2026-10-01"}, {"interval_dates": "2025-01-01,2026-10-31"},
     {"interval_dates": RANGE, "age_group": "unknown"},
-    {"interval_dates": RANGE, "disaggregation": "yes"},
+    {"interval_dates": RANGE, "disaggregation": "invalid"},
     {"interval_dates": RANGE, "facility_type": ""},
     {"interval_dates": RANGE, "province": " "},
     {"interval_dates": RANGE, "health_facility": ["A", "B"]},
@@ -76,7 +76,7 @@ def test_cd4_strict_date_and_filter_normalization():
     params = parse_params({"interval_dates": [" 2026-10-01 ", "2026-10-31"],
                            "province": [" Maputo ", "Maputo"], "disaggregation": "true",
                            "facility_type": "district", "age_group": "ge15"})
-    assert params.provinces == ("Maputo",) and params.group_by == "district"
+    assert params.provinces == ("Maputo",) and params.group_by == "health_facility"
     for dates in ("20261001,20261031", "1752-12-31,1753-01-01", "2026-01-01,", "2026-01-01,2026-01-01,extra"):
         with pytest.raises(InvalidParameter):
             parse_params({"interval_dates": dates})
@@ -93,7 +93,17 @@ def test_cd4_errors_hide_sql_and_credentials(client, persisted_user, url, target
     assert secret not in response.get_data(as_text=True) + caplog.text
 
 
-def test_cd4_swagger_documents_both_routes_and_no_patient_route():
+def test_cd4_patient_errors_hide_clinical_values(client, persisted_user, caplog):
+    uid = persisted_user(role="ad")
+    token = make_clerk_token(sub=uid, openldr={"dashboards": ["ad"], "patientData": True})
+    secret = "synthetic-sensitive-patient-query"
+    with patch("hiv.ad.cd4.controllers.cd4_summary.patients_by_facility_service", side_effect=RuntimeError(secret)):
+        response = client.get("/hiv/ad/cd4/patients/by_facility/", headers={"Authorization": "Bearer " + token})
+    assert response.status_code == 500
+    assert secret not in response.get_data(as_text=True) + caplog.text
+
+
+def test_cd4_swagger_reuses_common_parameters_and_documents_patient_contract():
     from tools.check_api_contract import create_contract_app
     app = create_contract_app()
     spec = app.test_client().get("/apispec_1.json").get_json()
@@ -101,5 +111,77 @@ def test_cd4_swagger_documents_both_routes_and_no_patient_route():
         operation = spec["paths"][url]["get"]
         assert set(operation["responses"]) >= {"200", "400", "401", "403", "500"}
         assert operation["responses"]["200"]["schema"]["$ref"] == "#/definitions/AdCd4Summary"
-    assert spec["parameters"]["AdIntervalDates"]["required"] is True
+    assert spec["definitions"]["AdCd4Summary"]["type"] == "array"
+    for url, _ in ENDPOINTS:
+        refs = {p.get("$ref") for p in spec["paths"][url]["get"]["parameters"]}
+        assert {"#/parameters/ProvinceParameter", "#/parameters/DistrictParameter",
+                "#/parameters/HealthFacilityParameter", "#/parameters/IntervalDates"} <= refs
+    assert "/hiv/ad/cd4/patients/by_facility/" in spec["paths"]
     assert app.test_client().get("/hiv/ad/patients/by_name/").status_code == 404
+
+
+PATIENT_URL = "/hiv/ad/cd4/patients/by_facility/"
+
+
+@pytest.mark.parametrize("enforced,role,patient_data,dashboards,expected", [
+    (True, "ad", True, ["ad"], 200),
+    (True, "Admin", False, ["ad"], 403),
+    (True, "Admin", True, ["vl"], 403),
+    (True, "vl", True, ["ad"], 200),
+    (False, "ad", True, ["ad"], 403),
+    (False, "global", True, ["ad"], 403),
+    (False, "Admin", False, [], 200),
+])
+def test_cd4_actual_patient_route_permissions(app, client, persisted_user, monkeypatch,
+                                            enforced, role, patient_data, dashboards, expected):
+    monkeypatch.setitem(app.config, "PERMISSIONS_ENFORCED", enforced)
+    uid = persisted_user(role=role)
+    token = make_clerk_token(sub=uid, openldr={"dashboards": dashboards, "patientData": patient_data})
+    with patch("hiv.ad.cd4.controllers.cd4_summary.patients_by_facility_service",
+               return_value={"status": "success", "data": []}) as service:
+        response = client.get(PATIENT_URL, headers={"Authorization": "Bearer " + token})
+    assert response.status_code == expected
+    assert service.call_count == int(expected == 200)
+
+
+def test_cd4_default_dates_province_and_drilldown():
+    assert parse_params({}).group_by == "province"
+    assert parse_params({"disaggregation": "yes"}).group_by == "district"
+    assert parse_params({"facility_type": "district", "disaggregation": "1"}).group_by == "health_facility"
+    assert parse_params({"facility_type": "health_facility"}).group_by == "health_facility"
+    assert parse_params({"province": ["Niassa, Maputo", "Niassa"]}).provinces == ("Niassa", "Maputo")
+    with patch("hiv.ad.cd4.services.cd4_summary.coerce_interval_dates",
+               return_value=["2024-02-01", "2025-02-01"]):
+        assert (parse_params({}).end - parse_params({}).start).days == 366
+
+
+def test_cd4_complete_source_mapping_matches_supplied_ddl():
+    from sqlalchemy import Boolean, CHAR, DateTime, Float, Integer, String
+    from sqlalchemy.dialects.mssql import TINYINT
+    from hiv.ad.cd4.models.cd4 import cd4_data
+    expected = set("""id RequestID REFNO REGISTEREDDATE LOCATION WARD HOSPID NATIONALITY NATIONALID
+    UNIQUEID SURNAME FIRSTNAME INITIALS REFDRCODE REFDR MEDAID MEDAIDNO BILLACCNO DOB DOBType TELHOME
+    TELWORK MOBILE EMAIL HealthcareNo UUID OBRSetID LIMSPanelCode LIMSPanelDesc AuthorisedDateTime
+    LIMSRejectionCode LIMSRejectionDesc CD3Count CD3Percentage CD4Count CD4Percentage
+    THelperSuppressorRatio Remarks PoCCD4Count PoCCD4Percentage PoCCD4Percentage2 PoCRemarks
+    CD4FinalResult AgeInYears AgeInDays HL7SexCode SpecimenDatetime RegisteredDateTime ReceivedDateTime
+    AnalysisDateTime DateTimeStamp Versionstamp LIMSDateTimeStamp LIMSVersionstamp LOINCPanelCode
+    HL7PriorityCode AdmitAttendDateTime CollectionVolume LIMSFacilityCode LIMSFacilityName LIMSProvinceName
+    LIMSDistrictName RequestingFacilityCode RequestingFacilityName RequestingProvinceName
+    RequestingDistrictName ReceivingFacilityCode ReceivingFacilityName ReceivingProvinceName
+    ReceivingDistrictName TestingFacilityCode TestingFacilityName testingProvinceName TestingDistrictName
+    LIMSPointOfCareDesc RequestTypeCode ICD10ClinicalInfoCodes ClinicalInfo HL7SpecimenSourceCode
+    LIMSSpecimenSourceCode LIMSSpecimenSourceDesc HL7SpecimenSiteCode LIMSSpecimenSiteCode
+    LIMSSpecimenSiteDesc WorkUnits CostUnits HL7SectionCode HL7ResultStatusCode RegisteredBy TestedBy
+    AuthorisedBy OrderingNotes EncryptedPatientID HL7EthnicGroupCode Deceased Newborn HL7PatientClassCode
+    AttendingDoctor ReferringRequestID Therapy LIMSAnalyzerCode TargetTimeDays TargetTimeMins Repeated
+    CreatedAt EPTS EPTS_DATETIME""".split()) | {"ControlBeadAbsoluteCount "}
+    assert {c.name for c in cd4_data.c} == expected
+    assert not list(cd4_data.primary_key)
+    assert cd4_data.c.id.identity is not None
+    assert isinstance(cd4_data.c.Repeated.type, TINYINT)
+    assert isinstance(cd4_data.c.Newborn.type, Boolean)
+    assert isinstance(cd4_data.c.HL7SexCode.type, CHAR)
+    assert cd4_data.c.RequestID.type.length == 26
+    assert cd4_data.c.EPTS.type.length == 100
+    assert cd4_data.c.ControlBeadAbsoluteCount.name.endswith(" ")

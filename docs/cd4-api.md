@@ -1,148 +1,210 @@
-# CD4 v1 — primeiros endpoints AD (API 2.2.0)
+# CD4 — contrato corrigido (API 3.0.0)
 
-Regras iniciais aprovadas pelo utilizador em **01/12/2026**, para uma primeira
-entrega evolutiva. Dois GET agregados, sem pesquisas individuais:
+Esta versão substitui o contrato inicial CD4 de 2.2.0, após revisão do utilizador.
+Mantém os dois caminhos de agregados e acrescenta o drill-down de pacientes.
+Os outros módulos conservam os seus contratos. Não há dashboard nesta entrega.
 
-- `/hiv/ad/cd4/summary/indicators/`: pessoas do período e percentagens.
-- `/hiv/ad/cd4/summary/indicators_by_month/`: os mesmos indicadores por mês.
+## Endpoints e respostas
 
-Fonte: `HivAdvancedDisease.dbo.CD4`, pelo bind `ad`/`DB_HIV_AD` existente.
-Ambiente SQL Server 2014, compatibilidade 120. As queries de serviço são
-parametrizadas e agregam no SQL; não executam os batches manuais de AD-01.
-
-## Definição inicial fechada
-
-| Elemento | Regra CD4 v1 |
+| GET | Resposta |
 | --- | --- |
-| População | Pessoas com registo laboratorial na tabela CD4; não representa todos os pedidos de rastreio EPTS |
-| Pessoa | `EncryptedPatientID` aparado, não vazio, comparação binária sensível à capitalização; sem fallback para outra chave |
-| Data | `RegisteredDateTime`; os dias do cliente são inclusivos, convertidos para fim exclusivo no SQL |
-| Resultado | Apenas `CD4Count`, convertido exactamente para decimal; sem fallback para PoCCD4Count/CD4FinalResult |
-| Disponível | Valor numérico ≥0, com código e descrição de rejeição vazios |
-| Baixo | Resultado disponível `<200`; 200 pertence ao outro grupo |
-| Duplicados | Depois de aplicar filtros, última linha por pessoa: data DESC, id DESC |
-| Identidade da linha | IDENTITY não é presumido PK; IDs duplicados no recorte recusam o cálculo com 500 genérico |
-| Rejeição/qualificadores | Última linha rejeitada ou inválida substitui a anterior; `<200`, unidades e texto não são convertidos removendo sinais |
-| Mensal | Última linha de cada pessoa em cada mês; totais do período recalculados à parte |
-| Geografia | Campos `RequestingProvinceName`, `RequestingDistrictName`, `RequestingFacilityCode` |
-| Idade | `AgeInYears`; sem recalcular DOB; NULL/negativa excluída apenas quando se escolhe grupo etário |
+| `/hiv/ad/cd4/summary/indicators/` | Lista de agregados geográficos do período |
+| `/hiv/ad/cd4/summary/indicators_by_month/` | Lista de agregados geográficos por ano/mês |
+| `/hiv/ad/cd4/patients/by_facility/` | Página de pacientes identificáveis autorizados |
 
-Os campos, a chave e o limiar pertencem à definição do servidor. Não são
-parâmetros SQL livres do cliente. Alterar estas regras futuramente exige
-rever o contrato e a versão da definição, sem modificar silenciosamente v1.
-Os DATETIME da fonte são usados sem conversão de fuso presumida.
+Os agregados seguem VL/EID: array JSON, `requesting_facility`, contagens,
+`start_date` e `end_date`. Província é o agrupamento por defeito. Incluem também
+as coordenadas `province`, `district`, `health_facility` até ao nível solicitado,
+para distinguir distritos/unidades com nomes iguais. Não há envelope
+`data/totals/meta`. Uma fonte sem geografias no recorte devolve `[]`.
 
-## Pedidos
+A série mensal preenche meses vazios apenas nas geografias presentes em pelo
+menos uma das duas populações do período. Usa `year` e `month`; não somar
+meses para obter pessoas distintas do período. Não existe total nacional
+separado: somar contagens entre geografias do mesmo pedido de período e
+recalcular as percentagens sobre as bases, sem fazer média de percentagens.
+Pedidos executados com filtros diferentes podem sobrepor pessoas.
 
-Header `Authorization: Bearer <token>`. Clerk exige capacidade `ad`; modo
-legado aceita `ad`, `global`, `Admin`. Serviços não acedem a AD nos dois modos.
-A conta SQL tem de existir/estar activa em cada pedido. Não é preciso
-`patientData` para estes agregados e não se concede administração por ter AD.
+Exemplo de linha de agregado (campos de qualidade omitidos neste exemplo):
 
-```text
-GET /hiv/ad/cd4/summary/indicators/?interval_dates=2026-10-01,2026-10-31
-GET /hiv/ad/cd4/summary/indicators_by_month/?interval_dates=2026-01-01,2026-10-31
-GET /hiv/ad/cd4/summary/indicators/?interval_dates=2026-10-01,2026-10-31&province=Niassa&age_group=ge15
-GET /hiv/ad/cd4/summary/indicators/?interval_dates=2026-10-01,2026-10-31&disaggregation=true&facility_type=district
+```json
+{
+  "requesting_facility": "Niassa",
+  "province": "Niassa",
+  "registered_patients": 20,
+  "tested_patients": 10,
+  "result_available_patients": 8,
+  "low_cd4_patients": 2,
+  "result_available_percent": 80.0,
+  "low_cd4_percent": 25.0,
+  "start_date": "2026-10-01",
+  "end_date": "2026-10-31"
+}
 ```
 
-| Filtro | Contrato |
+## Requests e drill-down
+
+Reutilizam-se o parser comum e os parâmetros Swagger `IntervalDates`,
+`ProvinceParameter`, `DistrictParameter`, `HealthFacilityParameter`,
+`FacilityType` e `DisaggregationParameter`. A definição `Facilities` descreve
+cadastros de unidades (código, latitude, etc.), não indicadores: por isso não
+é usada como schema de uma linha de métricas CD4.
+
+| Parâmetro | Regra |
 | --- | --- |
-| `interval_dates` | Obrigatório: duas datas ISO, separadas por vírgula ou duas ocorrências; 1–366 dias inclusivos, de 1753-01-01 até 9999-12-30 |
-| `province`, `district` | Nomes exactos da fonte solicitante; opcionais/repetíveis; valores aparados e duplicados removidos |
-| `health_facility` | Um código exacto da US solicitante |
-| `facility_type` | `province` (default), `district`, `health_facility` |
-| `disaggregation` | `false` (default) para total; `true` para nível geográfico seleccionado |
-| `age_group` | Omitido para todas as idades, `lt15` ou `ge15` |
+| `interval_dates` | Duas datas ISO inclusivas, CSV ou repetidas. Omissão: janela comum dos últimos 12 meses. Máximo 367 dias; limite SQL datetime 1753-01-01 a 9999-12-30 |
+| `province`, `district` | Nomes solicitantes exactos, repetidos ou CSV; filtros combinados por intersecção |
+| `health_facility` | Nome exacto de `RequestingFacilityName`, como nos outros módulos; não é código |
+| `facility_type` | `province` (defeito), `district`, `health_facility` |
+| `disaggregation` | `true/True/1/yes` desce um nível: província → distrito → unidade. Falso mantém o nível. No nível unidade não sobe nem autoriza pacientes |
+| `age_group` | `lt15` ou `ge15`, por `AgeInYears`; omissão inclui idades desconhecidas |
+| `test_date_basis` | Só agregados: `analysis` (defeito) ou `authorised` |
+| `date_basis` | Só pacientes: `registration` (defeito), `analysis` ou `authorised` |
+| `result_type` | Só pacientes: `available`, `low`, `missing`, `unparsed`, `negative`, `rejected`; omissão inclui todas as classes |
+| `page`, `per_page` | Só pacientes: inteiros positivos, defeitos 1/50, tamanho efectivo máximo 500 |
 
-Filtros geográficos são intersecções; combinação sem correspondência devolve
-zero/array vazio, não amplia a população. Não há resolução nome→código nem
-fallback para unidade de recepção/testagem. Nomes locais não são limitados aos
-enums estáticos de outros módulos. Datas/enum inválidos, valores vazios,
-parâmetros desconhecidos (`art_status`, `date_basis`, etc.) ou repetição de
-filtros singulares devolvem 400 antes de consultar AD. O intervalo é exigido
-explicitamente para controlar o recorte inicial e o limite operacional de 366 dias.
+Parâmetros desconhecidos, escalares repetidos e datas/valores inválidos devolvem
+400 antes de consultar a fonte clínica.
 
-## Resposta
+Exemplos, enviando sempre `Authorization: Bearer <JWT>`:
 
-Objecto com `data`, `totals`, `meta`. `data` contém o total ou a desagregação;
-mensal acrescenta `year` e `month`. `totals` corresponde às pessoas distintas
-do período completo, independentemente do número de meses.
+```text
+/hiv/ad/cd4/summary/indicators/?interval_dates=2026-10-01,2026-10-31
+/hiv/ad/cd4/summary/indicators/?interval_dates=2026-10-01,2026-10-31&province=Niassa&disaggregation=true
+/hiv/ad/cd4/summary/indicators/?interval_dates=2026-10-01,2026-10-31&province=Niassa&district=Lichinga&facility_type=district&disaggregation=true
+/hiv/ad/cd4/patients/by_facility/?interval_dates=2026-10-01,2026-10-31&province=Niassa&district=Lichinga&health_facility=US%20Exemplo&date_basis=analysis&result_type=low&page=1&per_page=50
+```
 
-| Métrica | Definição |
+## Datas, resultado e unidade de contagem
+
+- `registered_patients`: exclusivamente **RegisteredDateTime**.
+- `tested_patients` e todas as métricas de resultados/qualidade: exclusivamente
+  **AnalysisDateTime**, ou **AuthorisedDateTime** quando seleccionado. Não usar
+  a data de registo como fallback. Uma data NULL exclui apenas essa população.
+- Resultado final: exclusivamente **CD4FinalResult**, confirmado pelo utilizador.
+  `CD4Count` e `PoCCD4Count` nunca substituem um resultado final vazio/inválido.
+- Pessoa: `EncryptedPatientID` aparado, não vazio, comparação binária sensível
+  à capitalização. Sem fallback para nome, RequestID ou outra chave.
+- Deduplicação: última linha por pessoa depois dos filtros, ordenada pela data
+  da população e por `id`. Na série: última linha por pessoa/mês. IDs repetidos
+  no recorte recusam a operação com 500 genérico, pois o DDL não declara PK.
+- As populações de registo e teste são independentes: podem ter pessoas,
+  geografias e totais diferentes. Não representam uma coorte ligada de pedidos.
+  Testes/registos são contagens de pessoas, não de linhas ou ensaios realizados.
+- `TRY_CONVERT(decimal(18,4), CD4FinalResult)` após aparar espaços. Disponível:
+  numérico >= 0 e sem código/descrição de rejeição. CD4 baixo: disponível < 200.
+  Não interpretar automaticamente `<200`, unidades ou outros qualificadores.
+
+| Campo | Base |
 | --- | --- |
-| `registered_patients` | Pessoas com chave válida e pelo menos um registo CD4 no recorte |
-| `result_available_patients` | Pessoas cujo último registo tem resultado disponível |
-| `low_cd4_patients` | Subconjunto disponível com valor <200 |
-| `result_available_percent` | 100 × disponíveis / registados |
+| `result_available_percent` | 100 × disponíveis / testados |
 | `low_cd4_percent` | 100 × baixos / disponíveis |
-| `missing_result_patients` | Último registo com resultado vazio |
-| `unparsed_result_patients` | Último registo com texto não vazio não convertível |
-| `negative_result_patients` | Último valor numérico negativo, excluído dos disponíveis |
-| `rejected_result_patients` | Último registo com rejeição |
-| `unknown_age_patients` | Último registo com idade NULL/negativa |
+| `missing_result_patients` | Resultado final NULL/vazio na população de testes |
+| `unparsed_result_patients` | Resultado final preenchido mas não convertível |
+| `negative_result_patients` | Resultado final numérico negativo |
+| `rejected_result_patients` | Código ou descrição de rejeição preenchido |
+| `unknown_age_patients` | Idade NULL/negativa na população de testes |
 
-As contagens de qualidade podem sobrepor-se. Percentagens arredondadas a duas
-casas; denominador zero → `null`. Contagens vazias → zero. `data` geográfica
-vazia → `[]`, com `totals` zero. Meses vazios são preenchidos por calendário;
-em desagregação usam-se as geografias presentes no recorte. Não se inventam
-unidades para as quais não existe qualquer registo. Meses de fronteira incluem
-apenas os dias pedidos.
+Percentagens arredondadas a duas casas; denominador zero devolve `null`.
+Contagens de qualidade podem sobrepor-se. A percentagem de resultados sobre
+registos da versão inicial foi substituída: comparar meses de registo e teste
+não mede cobertura de uma coorte. Não inferir pedidos de rastreio EPTS,
+elegibilidade clínica, tratamento, estado TARV ou seguimento a partir destes exames.
 
-`meta` expõe `definition_version=ad-cd4-v1`, datas, filtros, nível geográfico,
-`unit=patients`, bases da data/resultado e limiar. `meta.quality` apresenta
-linhas no recorte, linhas sem chave e versões anteriores descartadas, antes/
-depois da deduplicação conforme o nome. Linhas sem data ficam fora do recorte;
-a sua cobertura global é inspeccionada no script manual de AD-01.
+## Modelo e dados identificáveis
 
-O total resulta de uma pessoa atribuída à geografia da sua última linha no
-recorte seleccionado. Totais de filtros executados separadamente podem
-sobrepor pessoas que mudaram de unidade. Não somar meses para obter pessoas do
-período nem fazer média simples de percentagens. Nenhuma linha, nome, hash ou
-identificador de paciente é devolvido.
+O [modelo CD4](../hiv/ad/cd4/models/cd4.py) mapeia **todas as 108 colunas** do DDL
+fornecido, tipos e comprimentos, BIT como booleano, CHAR e TINYINT, incluindo o
+espaço final em `ControlBeadAbsoluteCount ` e `testingProvinceName`. É uma
+Table Core de leitura, fora de `db.metadata/create_all`; IDENTITY não é PK.
+Não cria nem altera a tabela clínica.
 
-HTTP: 200 sucesso, 400 filtros, 401 conta/token, 403 capacidade, 500 genérico
-para falha de consulta/fonte. Sem migração nem criação automática de tabela.
-Mapeamento Core explícito em `dbo`, sem declarar uma PK inexistente no DDL.
-O cache AD continua desligado pelos prefixos comuns; estes pedidos são live.
+A resposta de pacientes segue o envelope existente:
+
+```json
+{"status":"success","page":1,"per_page":50,"total_count":0,"total_pages":0,"data":[]}
+```
+
+Cada linha selecciona a última pessoa na população pedida, depois aplica a
+classe do resultado. Os nomes de campos seguem VL/EID: `request_id`, `name`,
+`first_name`, `last_name`, `sex`, `age_in_years`, `age_in_days`, `date_of_birth`,
+geografia solicitante/código US, laboratório, datas de colheita, recepção,
+registo, análise e autorização, `result` (CD4FinalResult), contagens/percentagens
+CD3/CD4/PoC, observações e rejeição. Datas são ISO ou NULL. Os restantes campos
+mapeados não são expostos automaticamente. Nenhum campo de paciente é devolvido
+nos agregados ou gravado nos logs de acesso.
+
+Contas activas e JWT válidos são obrigatórios em cada pedido. No modo legado,
+agregados: `ad`/`global`/`Admin`; pacientes: **Admin**. Com enforcement Clerk,
+agregados: dashboard `ad`; pacientes: **dashboard `ad` e `patientData=true`**.
+`admin=true` não substitui essas capacidades. Serviços não podem consultar AD
+nos dois modos. Conta desactivada recusa o mesmo JWT no pedido seguinte.
+O cache continua sem AD; pacientes nunca são cacheados. A auditoria comum
+regista autor, endpoint, data e quantidade devolvida, sem campos clínicos.
+
+HTTP: 200 sucesso, 400 filtros, 401 conta/token, 403 capacidade, 500 genérico.
 
 ## Publicação e validação
 
-Configurar o bind AD para a fonte existente e garantir leitura das colunas
-projectadas. Confirmar a chave comum, unidades e dados agregados no ambiente
-de aceitação. As migrações anteriores de contas/utilização continuam pré-requisito;
-2.2.0 não tem migração nova. Reiniciar a API e verificar Swagger/versão e os dois GET.
-Não executar `create_all`, adicionar PKs ou alterar a fonte como parte do deploy.
+1. Confirmar as migrações anteriores de contas/utilização antes da API. Esta
+   versão não tem migração nova nem escrita na tabela CD4.
+2. Preparar leitura do bind `ad` em `HivAdvancedDisease.dbo.CD4`, incluindo
+   `CD4FinalResult`, datas de análise/autorização e nomes das unidades.
+3. Adaptar consumidores CD4 ao array de agregados, unidade por nome, datas e
+   denominadores novos; a passagem para **3.0.0** sinaliza a quebra de contrato.
+4. Validar em teste; integrar em `izi`. O utilizador valida e integra `dev`
+   pessoalmente. Reiniciar todos os workers e verificar Swagger/versão e os
+   três GET, permissões, paciente autorizado/recusado e conta inactiva.
+5. Reconciliar totais num recorte consistente com a equipa. Testes sintéticos
+   não certificam paridade Power BI, chaves clínicas nem desempenho em produção.
 
-Os testes nativos usam só o alvo vazio e descartável já protegido. Não se
-contactou a base clínica real, Clerk ou SMTP. Fixtures comprovam limites,
-contagens, geografia, rejeições e publicação/autorização; **não certificam**
-paridade com os totais Power BI nem desempenho em volume de produção. Para
-comparar períodos/fontes, usar extracção consistente; estas consultas não
-representam um snapshot auditado entre todos os pedidos.
+Os [testes HTTP](../tests/test_cd4_api.py) e
+[testes SQL nativos](../tests/test_sqlserver_cd4_api.py) cobrem contrato comum,
+coluna final diferente de CD4Count, ausência de fallback, meses de registo,
+análise e autorização diferentes, limites inclusivos, deduplicação, geografia,
+paginação, auditoria, autorização e bloqueio imediato de JWT. Usam só o alvo
+SQL Server 2014 vazio/descartável explicitamente configurado; DDL/dados revertidos.
 
-Próxima entrega após validar estes endpoints: TB-LAM. Tratamentos, subgrupos
-TARV, seguimento/coortes e pedidos clínicos continuam dependentes de EPTS.
+Os scripts AD-01 são candidatos independentes de cascata e não executados pelos
+endpoints. O seu parâmetro de data única não reproduz este contrato corrigido.
+Ver [limites do SQL manual](../sql/ad/README.md).
 
-## Evidência da entrega — 01/12/2026
+## Evidência desta correcção — 01/12/2026
 
-- Testes dirigidos novos: **64 aprovados**, incluindo **11 SQL nativos**.
-- Suite completa: **3 558 aprovados, 1 ignorado**, em 79,07 segundos. O skip
-  é o caso EID anterior `tests/hiv/test_eid_summary.py:72`, single-row route.
-- Gate: **54/54 casos SQL nativos** aprovados; nenhum SQL ignorado.
-- SQL Server major **12**, compatibilidade **120**, na base explicitamente
-  descartável. DDL e dados sintéticos revertidos; nunca se usa `DB_HIV_AD`
-  implicitamente como destino de escrita dos testes.
-- Contrato: API **2.2.0**, **169 operações/169 caminhos**, sem problemas.
+Suite completa: **3 571 aprovados, 1 ignorado**, em 81,58 segundos; o skip é o
+caso EID anterior `tests/hiv/test_eid_summary.py:72`. Gate: **58/58 casos SQL
+nativos aprovados**. Após actualizar os destaques Swagger, **100 testes
+dirigidos de contrato/Swagger/HTTP CD4 aprovados**. Verificador: **API 3.0.0,
+170 operações/170 caminhos, zero problemas**.
 
-Com as duas variáveis de teste SQL explicitamente preparadas no processo,
-conforme o [guia SQL Server](sqlserver-validation.md), pode repetir:
+SQL Server major 12, compatibilidade 120; inspecção posterior confirmou zero
+tabelas de utilizador. Certificado autoassinado aceite apenas no processo de
+testes mantendo encriptação, conforme o procedimento de teste anterior; o
+ficheiro de ambiente e a confiança do sistema não foram alterados.
 
-```powershell
-python -m pytest tests/test_cd4_api.py tests/test_sqlserver_cd4_api.py -q -rs --tb=short
-```
+### Ficheiros alterados nesta entrega
 
-O Python não lê `.env` automaticamente. Sem o alvo explícito, os casos SQL
-serão ignorados: isso não constitui validação nativa. Nesta execução o
-certificado autoassinado foi aceite apenas na string do processo de testes,
-com encriptação mantida; `.env` e configurações reais não foram alterados.
+- [CHANGELOG.md](../CHANGELOG.md)
+- [CLAUDE.md](../CLAUDE.md)
+- [README.md](../README.md)
+- [docs/access-control.md](../docs/access-control.md)
+- [docs/ad-dashboard-indicators.md](../docs/ad-dashboard-indicators.md)
+- [docs/ad-endpoint-plan.md](../docs/ad-endpoint-plan.md)
+- [docs/ad-implementation-plan.md](../docs/ad-implementation-plan.md)
+- [docs/api-contract.md](../docs/api-contract.md)
+- [docs/cd4-api.md](../docs/cd4-api.md)
+- [docs/module-integration.md](../docs/module-integration.md)
+- [docs/permissions-rollout.md](../docs/permissions-rollout.md)
+- [docs/release-checklist.md](../docs/release-checklist.md)
+- [docs/update-plan-2026-11.md](../docs/update-plan-2026-11.md)
+- [hiv/ad/cd4/controllers/cd4_summary.py](../hiv/ad/cd4/controllers/cd4_summary.py)
+- [hiv/ad/cd4/models/cd4.py](../hiv/ad/cd4/models/cd4.py)
+- [hiv/ad/cd4/routes.py](../hiv/ad/cd4/routes.py)
+- [hiv/ad/cd4/services/cd4_patients.py](../hiv/ad/cd4/services/cd4_patients.py)
+- [hiv/ad/cd4/services/cd4_summary.py](../hiv/ad/cd4/services/cd4_summary.py)
+- [hiv/ad/cd4/swagger.py](../hiv/ad/cd4/swagger.py)
+- [sql/ad/README.md](../sql/ad/README.md)
+- [tests/test_cd4_api.py](../tests/test_cd4_api.py)
+- [tests/test_sqlserver_cd4_api.py](../tests/test_sqlserver_cd4_api.py)
+- [utilities/api_version.py](../utilities/api_version.py)
+- [utilities/swagger.py](../utilities/swagger.py)
