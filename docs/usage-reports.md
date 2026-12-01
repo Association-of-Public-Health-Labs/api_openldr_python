@@ -1,6 +1,7 @@
 # Relatórios de utilização e auditoria
 
-Contrato da versão **2.1.2**, Etapa 3 do [plano](update-plan-2026-11.md).
+Regras introduzidas na versão **2.1.2**, preservadas na **2.1.4** e consolidadas
+no [contrato público](api-contract.md), conforme o [plano](update-plan-2026-11.md).
 Os seis GET exigem uma conta SQL activa e JWT Clerk verificado com
 `openldr.admin=true`, nos dois modos de permissões. A autorização precede a
 validação dos filtros. Uma conta de serviço não consulta estes relatórios.
@@ -151,10 +152,12 @@ Em teste, confirmar um mês normal, ano bissexto, exactamente o máximo e um dia
 acima, dashboard permitido e desconhecido, ranking com 1/100 e limites inválidos.
 Testar o resumo na fronteira inferior e `9999-12-31,9999-12-31`: ambos devolvem
 400 quando o período não é representável. Conferir dados conhecidos nos seis
-relatórios e o registo/erro de auditoria. Swagger deve mostrar 2.1.2 e os limites.
+relatórios e o registo/erro de auditoria. Swagger deve mostrar a versão
+candidata actual e os limites documentados.
 
-Esta etapa não cria migrações. A validação real SQL Server permanece na Etapa 4;
-as migrações existentes de contas e utilização devem preceder a publicação da
+Esta alteração de relatórios não criou migrações. A Etapa 4 aprovou os 25 casos
+SQL Server em 01/12/2026; os resultados estão no [guia SQL](sqlserver-validation.md).
+As migrações existentes de contas e utilização devem preceder a publicação da
 API. Confirmar configuração, índices/planos e consumo sob volume realista no
 ambiente descartável, depois publicar e reiniciar os workers. A integração local
 segue `fix/usage-report-validation -> izi`; o utilizador valida a API e integra

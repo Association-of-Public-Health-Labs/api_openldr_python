@@ -1,4 +1,9 @@
 # utilities/swagger.py
+from copy import deepcopy
+import os
+import re
+from urllib.parse import urlsplit
+
 from auth.roles import CANONICAL_ROLES
 from utilities.api_version import API_VERSION
 
@@ -9,6 +14,10 @@ swagger_template = {
         "description": (
             "OpenLDR epidemiological and laboratory reporting API."
             f"\n\n## What's new in {API_VERSION}\n\n"
+            "- API documentation supports SWAGGER_HOST and SWAGGER_SCHEMES per "
+            "deployment. Login uses credentials and the Clerk webhook uses Svix "
+            "headers; neither requires a Bearer token. The documented endpoints "
+            "remain visible to everyone; data access always requires authorization.\n"
             "- The usage/audit SQL migration verifies its target database and "
             "existing columns, keys, defaults and indexes before deployment. "
             "Incompatible structures require manual review. Reapplication "
@@ -874,3 +883,39 @@ swagger_template = {
         },
     },
 }
+
+
+def build_swagger_template(environ=None):
+    """Copy the template and apply explicit process-level documentation settings.
+
+    Empty settings preserve the team's localhost/HTTP defaults. Hosts contain
+    a hostname and optional port, without a URL scheme, path or credentials.
+    Validation errors identify the setting without echoing its contents.
+    """
+    settings = os.environ if environ is None else environ
+    template = deepcopy(swagger_template)
+    host = settings.get("SWAGGER_HOST", "").strip()
+    if host:
+        try:
+            parsed = urlsplit("//" + host)
+            valid = (
+                parsed.hostname and parsed.username is None and parsed.password is None
+                and parsed.netloc == host
+                and re.fullmatch(r"[A-Za-z0-9.:-]+", parsed.hostname)
+                and not parsed.path and not parsed.query and not parsed.fragment
+                and not any(character.isspace() for character in host)
+                and not host.endswith(":")
+                and (parsed.port is None or 1 <= parsed.port <= 65535)
+            )
+        except ValueError:
+            valid = False
+        if not valid:
+            raise ValueError("Invalid SWAGGER_HOST: expected hostname and optional port")
+        template["host"] = host
+    raw_schemes = settings.get("SWAGGER_SCHEMES", "").strip()
+    if raw_schemes:
+        schemes = [value.strip().lower() for value in raw_schemes.split(",")]
+        if any(value not in {"http", "https"} for value in schemes) or len(set(schemes)) != len(schemes):
+            raise ValueError("Invalid SWAGGER_SCHEMES: expected http and/or https")
+        template["schemes"] = schemes
+    return template

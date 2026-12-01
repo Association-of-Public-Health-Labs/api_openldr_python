@@ -42,23 +42,9 @@ def app():
     api = Api(app)
 
     # Import and register routes for every domain the test suite exercises.
-    from hiv.vl.routes import vl_routes
-    from hiv.eid.routes import eid_routes
-    from tb.gxpert.routes import tb_gxpert_routes
-    from tb.cultura.routes import tb_cultura_routes
-    from dict.routes import dict_routes
-    from auth.routes import authentication_routes
-    from suggestions.routes import suggestion_routes
-    from usage.routes import usage_routes
+    from utilities.route_registry import register_api_routes
 
-    vl_routes(api)
-    eid_routes(api)
-    tb_gxpert_routes(api)
-    tb_cultura_routes(api)
-    dict_routes(api)
-    authentication_routes(api)
-    suggestion_routes(api)
-    usage_routes(api)
+    register_api_routes(api)
 
     with app.app_context():
         db.create_all()

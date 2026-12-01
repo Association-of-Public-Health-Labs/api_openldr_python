@@ -41,6 +41,12 @@ clerk_authorized_parties =
 ; Maximum inclusive report period. USAGE_REPORT_MAX_DAYS takes precedence.
 report_max_days = 366
 
+[Auth]
+; Optional comma-separated configured local service usernames.
+api_service_accounts =
+; PERMISSIONS_ENFORCED, SWAGGER_HOST and SWAGGER_SCHEMES are process variables;
+; see .env.example. They are not read from this INI.
+
 
 # Doubts and suggestions email. Parsed by configs/paths.py.
 [Email]

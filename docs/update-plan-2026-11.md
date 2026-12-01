@@ -45,8 +45,8 @@ de nenhuma das cinco etapas abaixo.
 | 1 | `fix/auth-permission-consistency` | Autorização coerente entre a pipeline e os serviços | Validada pessoalmente pelo utilizador em 24/11/2026 |
 | 2 | `fix/legacy-permissions-rollout` | Transição segura das contas e da gestão via Clerk | Validada pessoalmente pelo utilizador em 24/11/2026 |
 | 3 | `fix/usage-report-validation` | Validação e limites dos relatórios de utilização | Passagem à Etapa 4 autorizada pelo utilizador em 24/11/2026 |
-| 4 | `test/sqlserver-auth-usage` | Migrações e integração verificadas em SQL Server 2014 | 25 casos SQL reais aprovados em 01/12/2026; aguarda validação pessoal da API |
-| 5 | `docs/api-contract-release` | Contrato público consolidado e roteiro de publicação | Aguarda conclusão e validação pessoal da Etapa 4 |
+| 4 | `test/sqlserver-auth-usage` | Migrações e integração verificadas em SQL Server 2014 | 25 casos SQL aprovados; izi/dev confirmados em d92abcc e limpeza autorizada em 01/12/2026 |
+| 5 | `docs/api-contract-release` | Contrato público consolidado e roteiro de publicação | Implementada e tecnicamente validada em 01/12/2026; versão 2.1.4; aguarda validação pessoal |
 
 ## Etapa 1 Autorizar pedidos de forma coerente
 
@@ -560,3 +560,88 @@ a API de teste e validar login, acesso autorizado/negado, desactivação/repeti�
 JWT anteriores, conta activa de controlo e histórico. O utilizador faz depois
 o merge para `dev` e autoriza a Etapa 5. A ordem de publicação mantém as
 migrações verificadas antes da API e reinício dos workers.
+
+## Fecho técnico da Etapa 5 — 01/12/2026
+
+O utilizador autorizou a etapa após confirmar a integração das anteriores.
+`izi` e `dev` já apontavam para `d92abcc`; o merge confirmou não haver alterações
+por integrar. As 12 worktrees históricas, limpas e com commits integrados, foram
+removidas. As branches e o histórico ficaram preservados; a configuração local
+de teste foi conservada no `.env` ignorado da worktree principal.
+
+A branch isolada `docs/api-contract-release` parte de `d92abcc` e anuncia
+**2.1.4**, PATCH compatível. Não publica AD/EPTS, não concede capacidades novas,
+não altera indicadores, contratos de resposta ou defaults locais e não acrescenta
+migrações. O modo debug de execução directa e as opções SQL da equipa foram
+preservados. A integração desta entrega termina em `izi`; publicação e a
+integração posterior em `dev` seguem a validação/instrução do utilizador.
+
+### Entrega
+
+- [Contrato público](api-contract.md): modos de autenticação, claims, serviços,
+  oito rotas de utilização/auditoria, estados HTTP, privacidade e configuração.
+- [Roteiro de integração/publicação](release-checklist.md): verificações,
+  migrações antes da API, contas/claims, WSGI, reinício, matriz manual e reversão.
+- [Integração AD/EPTS](module-integration.md),
+  [modelo de indicador](templates/indicator-contract.md) e
+  [entrada do módulo AD](../hiv/ad/README.md): fontes/regras e acesso antes de
+  publicar CrAg, TB-LAM e CD4; depois inventário e migração de reports EPTS.
+- [Registo único](../utilities/route_registry.py), usado pela aplicação, pela
+  fixture principal e pelo [verificador de contrato](../tools/check_api_contract.py).
+  O verificador não abre SQL/HTTP externo e recusa documentação em falta,
+  referências quebradas, classificação de acesso inexistente e regressões de
+  autenticação/estados relevantes. Não substitui testes HTTP de autorização.
+- [Swagger](../utilities/swagger.py) configurável por ambiente, com cópias
+  independentes e validação de host/esquemas sem repetir valores inválidos.
+  Omissões preservam localhost/HTTP. Login e webhook deixam de herdar Bearer
+  na documentação; Svix fica explícito, assim como 422 legado e 500 de utilização.
+
+### Validação executada
+
+| Verificação | Resultado |
+| --- | --- |
+| Novos casos de contrato/configuração, sem SQL/HTTP externo | 37 aprovados |
+| Conjunto dirigido: contrato, Swagger, permissões, configuração SQL e cultura TB | 307 aprovados |
+| Suite completa com alvo SQL explícito | 3 345 aprovados, 1 ignorado; 53,60 s; código 0 |
+| Casos SQL na suite completa | 25 realmente executados e aprovados; nenhum ignorado |
+| Único caso ignorado | EID anterior, `single-row route` |
+| Inspecção de limpeza após a suite | SQL Server major 12, compatibilidade 120, zero tabelas de utilizador |
+| Contrato público | Código 0; 167 operações e 167 caminhos documentados; Swagger JSON/UI 200 |
+| Paridade contra `d92abcc` | Caminhos, nomes de endpoints e métodos preservados |
+| Compilação Python dos auxiliares/entrada/testes novos | Sem erros |
+| Ligações locais na documentação revista | 268 verificadas, nenhuma em falta |
+| Diff e credenciais de teste | `git diff --check` sem erros; password ausente das alterações |
+
+O alvo foi a base descartável `OpenLDR_API_test_deactivation_validation`.
+Foram carregadas apenas as duas variáveis de teste. Como na Etapa 4, a cadeia
+do certificado só foi aceite no processo de teste, mantendo a encriptação;
+o ficheiro local e a configuração da API ficaram intactos. Os dados sintéticos
+e o DDL foram revertidos. A amostra de 20 000 eventos registou 0,5611 s,
+0,912 MiB de pico Python e três SELECT; não é uma certificação de SLA/rede/Clerk.
+
+### Ficheiros da etapa — 25 ficheiros
+
+- [Versão](../utilities/api_version.py), [Swagger](../utilities/swagger.py),
+  [registo de rotas](../utilities/route_registry.py) e [entrada Flask](../app.py).
+- [Docstrings de contas/webhook](../auth/auth_controller.py) e
+  [utilização/auditoria](../usage/controller.py), sem mudança da lógica de negócio.
+- [Verificador](../tools/check_api_contract.py),
+  [novos testes](../tests/test_api_contract_release.py),
+  [fixture](../tests/conftest.py) e [teste Swagger](../tests/test_swagger_docstrings.py).
+- [Exemplo de ambiente](../.env.example),
+  [exemplo INI](../configs/configs.ini.example), [README](../README.md),
+  [changelog](../CHANGELOG.md) e [orientações](../CLAUDE.md).
+- [Contrato](api-contract.md), [publicação](release-checklist.md),
+  [integração](module-integration.md), [modelo](templates/indicator-contract.md),
+  [AD](../hiv/ad/README.md), [acesso](access-control.md),
+  [transição Clerk](permissions-rollout.md), [utilização](usage-reports.md),
+  [SQL](sqlserver-validation.md) e este plano.
+
+### Passagem para AD e EPTS
+
+Depois da validação pessoal da API 2.1.4, a próxima entrega é AD-01: identificar
+as tabelas/colunas/fontes de CrAg, TB-LAM e CD4 e fechar o primeiro indicador e
+a política AD nos dois modos. Só depois implementar um conjunto de cada vez.
+Para EPTS faltam URL/IDs e consultas/filtros dos reports Metabase e a escolha
+dos primeiros 1–3 reports. O motor e a origem não foram presumidos, nem foram
+criados binds, credenciais, permissões ou endpoints EPTS nesta etapa.

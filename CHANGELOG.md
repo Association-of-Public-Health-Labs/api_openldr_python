@@ -1,5 +1,30 @@
 # Histórico de versões da OpenLDR API
 
+## 2.1.4 — contrato público e preparação das próximas integrações — 01/12/2026
+
+- Registo único de rotas partilhado pela aplicação, suite e ferramenta de
+  verificação; conserva os 167 caminhos/métodos actuais, sem publicar AD/EPTS.
+- Swagger configurável por `SWAGGER_HOST` e `SWAGGER_SCHEMES`, com validação
+  sem expor valores inválidos. Omissões conservam localhost e os esquemas locais.
+- Documentação de login/webhook sem Bearer herdado, com os três headers Svix;
+  clarificados 422 da gestão legada e 500 dos oito endpoints de utilização/auditoria.
+  Não se alteram os mecanismos de autenticação ou corpos das respostas.
+- `python -m tools.check_api_contract` verifica cobertura de rotas, versão,
+  referências, autenticação documentada, estados relevantes e classificação
+  da política activa, sem abrir SQL nem contactar serviços externos.
+- Consolidados o [contrato público](docs/api-contract.md),
+  [roteiro de publicação](docs/release-checklist.md),
+  [integração AD/EPTS](docs/module-integration.md) e
+  [modelo de indicador](docs/templates/indicator-contract.md).
+
+PATCH compatível: sem novas rotas, alterações de permissões, mudança das
+omissões locais ou migração adicional. Novas operações AD/EPTS exigirão uma
+entrega MINOR própria, fontes/regras aprovadas e controlo de acesso explícito.
+A validação operacional do ambiente e publicação continuam separadas do merge.
+Validação desta entrega: 3 345 testes aprovados, um caso EID anterior ignorado,
+25 casos SQL Server 2014 efectivamente aprovados e 167 operações com cobertura
+Swagger e paridade de caminhos, endpoints e métodos face à base `d92abcc`.
+
 ## 2.1.3 — validação SQL Server 2014 da Etapa 4 — 01/12/2026
 
 - A migração de utilização/auditoria passa a declarar `Utils` como destino,
