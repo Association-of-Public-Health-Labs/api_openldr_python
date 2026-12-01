@@ -1,5 +1,28 @@
 # Histórico de versões da OpenLDR API
 
+## 2.2.0 — primeiros endpoints CD4 — 01/12/2026
+
+- Dois GET: `/hiv/ad/cd4/summary/indicators/` e
+  `/hiv/ad/cd4/summary/indicators_by_month/`, com
+  [contrato CD4 v1](docs/cd4-api.md) aprovado inicialmente pelo utilizador.
+- Fonte `dbo.CD4` no bind AD, `RegisteredDateTime`, `EncryptedPatientID` e
+  `CD4Count`; última linha por pessoa, disponibilidade numérica sem rejeição,
+  baixo `<200`. Contam registos laboratoriais; pedidos clínicos EPTS não são inferidos.
+- Datas obrigatórias inclusivas, até 366 dias; geografia solicitante, idades,
+  desagregações, percentagens/NULL e metadados de qualidade. Série mensal com
+  calendário; totais do período distintos dos somatórios mensais.
+- Projecção Core sem PK presumida, sem alterar/criar a fonte. IDs duplicados
+  no recorte recusam cálculo ambíguo. SQL parametrizado/agregado no SQL Server
+  2014; não há pacientes individuais ou batches manuais executados por HTTP.
+- Controladores usam autorização/erros comuns, capacidade AD explícita e
+  recusa de serviços preparada em 2.1.6. Swagger e registo partilhado actualizados.
+- 64 testes novos (11 SQL nativos). Suite completa: **3 558 aprovados, um skip
+  EID anterior; 54/54 casos SQL nativos aprovados**. Contrato: **169 operações**.
+
+MINOR com rotas novas, sem migração. Preparar bind AD antes de publicar;
+fontes clínicas, TB-LAM e CrAg ficam para entregas seguintes. Paridade dos
+totais Power BI e desempenho em volume real dependem de aceitação separada.
+
 ## 2.1.6 — AD-02: preparação de acesso AD — 01/12/2026
 
 - Capacidade Clerk `ad` explícita para o namespace AD, comum a CD4, TB-LAM e

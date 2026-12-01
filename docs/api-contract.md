@@ -1,6 +1,6 @@
 # Contrato público da OpenLDR API
 
-Contrato consolidado da versão **2.1.6**, a partir da Etapa 5 do
+Contrato consolidado da versão **2.2.0**, a partir da Etapa 5 do
 [plano de actualização](update-plan-2026-11.md). Os caminhos e métodos efectivos
 estão no Swagger, em `/apispec_1.json` e `/apidocs/`. Ambos são públicos; a
 visibilidade da documentação não concede acesso aos dados.
@@ -8,13 +8,14 @@ visibilidade da documentação não concede acesso aos dados.
 ## Rotas publicadas e registo
 
 O [registo partilhado](../utilities/route_registry.py) é usado pela aplicação,
-pela suite e pelo verificador de contrato. Nesta entrega são **167 operações**
-em **167 caminhos**. Não são adicionadas rotas AD ou EPTS.
+pela suite e pelo verificador de contrato. Nesta entrega são **169 operações**
+em **169 caminhos**, incluindo os dois novos agregados CD4. EPTS permanece pendente.
 
 | Grupo | Caminho | Contrato complementar |
 | --- | --- | --- |
 | Carga viral | `/hiv/vl/*` | Swagger e controladores VL |
 | Diagnóstico infantil precoce | `/hiv/eid/*` | O papel legado continua a chamar-se `dpi` |
+| CD4 / doenças avançadas | `/hiv/ad/cd4/summary/*` | [Contrato CD4 v1](cd4-api.md) |
 | TB GeneXpert | `/tb/gx/*` | Inclui drill-downs identificáveis protegidos |
 | TB cultura | `/tb/cultura/*` | Usa o dashboard Clerk `tb` |
 | Dicionários | `/dict/*` | Autenticação obrigatória |
@@ -22,11 +23,12 @@ em **167 caminhos**. Não são adicionadas rotas AD ou EPTS.
 | Login, contas e webhook | `/auth/*` | Mecanismos distintos descritos abaixo |
 | Utilização e auditoria | `/usage/*`, `/admin/audit` | [Relatórios de utilização](usage-reports.md) |
 
-O [módulo AD](../hiv/ad/) é uma estrutura inicial. O papel legado `ad` está
-reservado e a política Clerk já reconhece `ad`, além de `vl`, `eid` e `tb`.
+O [módulo AD](../hiv/ad/) publica CD4 v1 por período e por mês. O papel legado
+`ad` e a capacidade Clerk `ad` aplicam-se ao namespace AD.
 Exige concessão explícita; a migração inicial e os serviços mantêm apenas
-VL/EID/TB. Serviços não podem consultar AD em nenhum dos modos. As rotas
-CD4/TB-LAM/CrAg ainda não estão publicadas; a preparação não cria endpoints.
+VL/EID/TB. Serviços não podem consultar AD em nenhum dos modos. TB-LAM/CrAg e
+indicadores clínicos ainda não estão publicados. O CD4 inicial conta registos
+laboratoriais e resultados numéricos; não representa pedidos de rastreio EPTS.
 EPTS ainda não tem namespace, bind ou permissão definidos. A
 [integração de módulos](module-integration.md) estabelece os próximos passos.
 

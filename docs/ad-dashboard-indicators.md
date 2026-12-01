@@ -10,10 +10,11 @@ DAX/SQL não estavam publicadas na página. O relatório indicava actualização
 25/11/2026 às 14:22. Os valores abaixo são referências visuais, não metas a
 codificar nas queries nem prova de paridade com as fontes laboratoriais.
 
-Estado: **SQL laboratorial candidato entregue para validação; contrato de
-negócio e ligação EPTS ainda em aberto**. Nenhum endpoint, permissão ou modelo
-da API foi publicado. A versão da API mantém-se em **2.1.5**; esta entrega
-acrescenta assets SQL manuais, documentação e testes.
+Estado original AD-01: SQL laboratorial candidato, sem endpoints publicados
+na versão 2.1.5. O utilizador aprovou depois as regras iniciais CD4 em
+01/12/2026. AD-02 preparou o acesso em 2.1.6 e AD-03 implementou os dois
+[endpoints CD4 v1](cd4-api.md) em **2.2.0**. Este inventário conserva a referência
+das imagens; ligação EPTS, TB-LAM e CrAg continuam pendentes de fecho.
 
 ## Inventário das imagens
 

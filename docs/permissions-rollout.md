@@ -193,7 +193,8 @@ no pedido protegido seguinte, antes do cache.
 ## AD na versão 2.1.6
 
 A API reconhece `ad` no array `openldr.dashboards`, comum a CD4/TB-LAM/CrAg.
-Isto prepara a autorização: ainda não publica rotas clínicas AD. A migração
+Isto preparou a autorização em 2.1.6; a versão 2.2.0 publica os dois
+[agregados CD4](cd4-api.md). A migração
 inicial mantém `["vl","eid","tb"]`, incluindo para papéis SQL `ad`, `global`
 ou `Admin`; não concede a nova capacidade automaticamente nem substitui
 permissões existentes. O inventário aceita uma concessão AD explícita e válida.
@@ -215,7 +216,7 @@ python -m tools.check_clerk_token token-ad.txt --permissions --require-dashboard
 ```
 
 O verificador não consulta SQL nem prova autorização HTTP. Validar o acesso
-real quando a primeira rota AD for publicada. `patientData` e `admin` continuam
+real nos dois GET CD4 publicados. `patientData` e `admin` continuam
 independentes. Serviços mantêm VL/EID/TB e AD é recusado nos dois modos, mesmo
 com papel SQL Admin. A conta activa é verificada em cada pedido, antes do cache.
 Não foram alterados metadados ou permissões reais durante AD-02.

@@ -1,6 +1,8 @@
 # API AD — proposta de endpoints, controladores e serviços
 
-Estado: **proposta de contrato; rotas ainda não registadas**. As imagens e o
+Estado: **duas rotas CD4 implementadas em 2.2.0; restantes rotas propostas**.
+O [contrato CD4 v1](cd4-api.md) fecha os campos/nomes/filtros da primeira versão;
+este documento conserva a proposta para as entregas seguintes. As imagens e o
 Power BI são referências para os dados da API. A entrega é backend: SQL,
 modelos, serviços, controladores, autorização, testes e documentação Swagger.
 
@@ -33,7 +35,7 @@ substituem os subconjuntos da cascata. A query SQL candidata actual prepara a
 cascata e CD4; os serviços isolados TB-LAM/CrAg precisarão de queries próprias
 quando fechar o contrato do ensaio.
 
-Começar pelos **dois endpoints CD4**, após AD-02 (acesso) e validação das regras.
+Os **dois endpoints CD4** estão implementados após AD-02 e aprovação inicial.
 Registar cada conjunto só quando tiver serviço e testes. Séries mensais próprias
 TB-LAM/CrAg serão acrescentadas se existir necessidade de consumo confirmada.
 
@@ -135,7 +137,8 @@ vazio/NULL, parâmetros e Swagger. Serviços precisam de referência aprovada e
 SQL nativo com fixtures de duplicados, limites e ligações. Reutilizar cálculos
 iguais entre totais/séries/cascatas, sem média de taxas.
 
-Primeiros endpoints: MINOR, proposta **2.2.0** se não houver outra versão
-entretanto, com README/Swagger/changelog e migrações manuais antes da API.
-A preparação de acesso usa 2.1.6 e conserva 167 operações actuais. Branch
+Primeiros endpoints: MINOR **2.2.0**, com README/Swagger/changelog e nenhuma
+migração nova. A preparação de acesso foi 2.1.6 (167 operações); a entrega CD4
+passa a 169 operações. O contrato CD4 fechado prevalece sobre os exemplos
+iniciais de resposta e nomes propostos acima. Branch
 isolada → testes → merge `izi`; utilizador valida e integra depois em `dev`.

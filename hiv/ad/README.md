@@ -1,9 +1,9 @@
 # Doenças avançadas — AD
 
-Estrutura inicial de [CrAg](crag/), [TB-LAM](tblam/) e [CD4](cd4/).
-Os pacotes actuais são placeholders: não há modelos de dados ou rotas AD
-registadas na aplicação. O bind `ad` existente não define por si as tabelas,
-os indicadores ou o acesso.
+[CD4](cd4/) publica dois GET agregados na API **2.2.0**: indicadores do período
+e série mensal. Ver o [contrato CD4 v1](../../docs/cd4-api.md), com exemplos,
+filtros, campos da fonte e regras aprovadas. A fonte é `dbo.CD4` no bind `ad`.
+[CrAg](crag/) e [TB-LAM](tblam/) continuam em preparação.
 
 O [plano de implementação AD](../../docs/ad-implementation-plan.md) organiza
 as entregas a partir dos indicadores recebidos em 01/12/2026. O
@@ -17,9 +17,10 @@ Antes de implementar, preencher o
 [integração AD/EPTS](../../docs/module-integration.md). A primeira entrega deve
 fechar as fontes e regras dos indicadores. A preparação AD-02 na versão 2.1.6
 já reconhece a capacidade Clerk `ad` explícita, sem concedê-la na migração
-inicial nem a serviços. Não há ainda rotas clínicas AD publicadas.
+inicial nem a serviços. Apenas os dois agregados laboratoriais CD4 estão
+publicados; não há pesquisas de pacientes ou indicadores clínicos EPTS.
 
 Adicionar cada conjunto pequeno, testar a paridade e o acesso HTTP e integrar
 em `izi` antes de avançar para o seguinte. O
-[registo partilhado](../../utilities/route_registry.py) é o ponto de entrada
-futuro para o agregador de rotas AD; não registar placeholders como endpoints.
+[registo partilhado](../../utilities/route_registry.py) inclui uma vez o
+[agregador AD](routes.py), que regista apenas CD4; não publicar placeholders.

@@ -12,6 +12,7 @@ API_ROUTE_REGISTRARS = (
     ("auth.routes", "authentication_routes"),
     ("hiv.vl.routes", "vl_routes"),
     ("hiv.eid.routes", "eid_routes"),
+    ("hiv.ad.routes", "ad_routes"),
     ("tb.gxpert.routes", "tb_gxpert_routes"),
     ("tb.cultura.routes", "tb_cultura_routes"),
     ("suggestions.routes", "suggestion_routes"),

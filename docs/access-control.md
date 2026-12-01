@@ -22,14 +22,15 @@ O JWT de sessão Clerk verificado deve conter, por exemplo:
 
 Os quatro identificadores reconhecidos são `vl`, `eid`, `tb` e `ad`; `tb`
 abrange GX e cultura, e `ad` abrange CD4, TB-LAM e CrAg. A capacidade AD foi
-preparada na versão 2.1.6; as rotas clínicas AD ainda não estão publicadas.
+preparada na versão 2.1.6; a versão 2.2.0 publica os dois agregados CD4.
+As restantes rotas clínicas AD ainda não estão publicadas.
 Valores desconhecidos não concedem acesso. `patientData` e `admin`
 exigem o booleano JSON `true`, não strings ou números. Cada capacidade é
 independente: `admin=true` não concede dashboards nem acesso a pacientes.
 
 | Operação | Permissão exigida com a política activa |
 | --- | --- |
-| GET de relatórios `/hiv/vl/*`, `/hiv/eid/*`, `/tb/gx/*`, `/tb/cultura/*`; política preparada `/hiv/ad/*` | Respectivo dashboard |
+| GET de relatórios `/hiv/vl/*`, `/hiv/eid/*`, `/tb/gx/*`, `/tb/cultura/*`, `/hiv/ad/cd4/summary/*` | Respectivo dashboard |
 | Pesquisas de pacientes e drill-downs TB com linhas individuais | Dashboard e `patientData=true` |
 | Agregados VL por unidade sanitária | Dashboard `vl`, sem exigir `patientData` |
 | GET de dicionários `/dict/*` | Pelo menos um dashboard reconhecido |
@@ -76,14 +77,15 @@ Esta secção aplica-se quando `PERMISSIONS_ENFORCED` está desligado.
 | `dpi` | Diagnóstico infantil precoce: `/hiv/eid/*` | Não |
 | `tb_gx` | GeneXpert: `/tb/gx/*` | Não |
 | `tb_cl` | Cultura: `/tb/cultura/*` | Não |
-| `ad` | Doenças avançadas: `/hiv/ad/*`, reservado para implementação futura | Não |
+| `ad` | Doenças avançadas: `/hiv/ad/*`; CD4 v1 publicado, demais módulos futuros | Não |
 | `global` | Todas as subdivisões de relatórios | Não |
 | `Admin` | Todas as subdivisões, incluindo os acessos privilegiados existentes | Sim |
 | `user` | Sem subdivisão atribuída | Não |
 
 O nome do papel DPI é `dpi`; as rotas existentes continuam em `/hiv/eid/`.
 Os nomes `tb_gx` e `tb_cl` também não alteram os URLs já usados pelas dashboards.
-A reserva AD não cria endpoints nem modelos de CD4, CrAg ou TB-LAM.
+O CD4 v1 já tem dois agregados; reservar o namespace não publica automaticamente
+outros endpoints CrAg/TB-LAM ou dados individuais.
 
 ## Limites dos papéis de leitura
 
