@@ -1,8 +1,8 @@
 # Plano de implementação de doenças avançadas — AD
 
-Estado: **indicadores e três estruturas recebidos; preparação SQL e contratos
-HTTP candidatos para validação**.
-Base técnica: contrato da API 2.1.5, [guia de módulos](module-integration.md)
+Estado: **AD-02 implementada; regras iniciais CD4 aprovadas pelo utilizador;
+próxima entrega: dois endpoints CD4**.
+Base técnica: contrato da API 2.1.6, [guia de módulos](module-integration.md)
 e [roteiro de integração/publicação](release-checklist.md). Este plano não
 regista endpoints nem concede permissões. As regras clínicas pendentes estão
 no [inventário AD-01](ad-dashboard-indicators.md); a
@@ -28,8 +28,10 @@ Foram recebidas as tabelas laboratoriais `CD4`, `TBLam`, `Cryptococcus` e as
 duas páginas de indicadores. Faltam confirmar fórmulas, códigos de resultados,
 chaves/datas, população e fontes clínicas EPTS. Existem
 [queries SQL candidatas](../sql/ad/README.md), ainda sem paridade oficial.
-Também faltam resultados de referência e decisões de acesso AD. O claim Clerk `ad` não é
-reconhecido actualmente. Um bind configurado ou um papel reservado não torna
+O utilizador aprovou as regras iniciais CD4 em 01/12/2026, para uma primeira
+versão que poderá ser ampliada. A política Clerk já reconhece `ad` explícito
+desde AD-02; referências e códigos das fontes ainda serão documentados na entrega CD4.
+Um bind configurado ou um papel reservado não torna
 os dados nem os endpoints implementados.
 
 ## Informação a receber por indicador
@@ -75,20 +77,20 @@ Alterações compatíveis que
 publiquem novas operações usam MINOR; correcções compatíveis usam PATCH.
 A versão exacta será atribuída quando fechar o contrato da entrega.
 
-## Política de acesso a fechar em AD-02
+## Política de acesso implementada em AD-02
 
-Proposta alinhada com o contrato actual, para validação antes de implementar:
+Contrato da versão 2.1.6, sem concessões a contas reais:
 
 - **Modo legado:** o papel `ad` lê os agregados AD; `global` e `Admin` conservam
   o alcance transversal previsto. Acesso identificável mantém restrições Admin.
-- **Modo Clerk:** propor um dashboard `ad` comum aos três módulos. Exigir
+- **Modo Clerk:** dashboard `ad` comum aos três módulos. Exigir
   concessão explícita; o papel SQL `global` ou `Admin` não substitui o claim.
   Pacientes exigem dashboard AD e `patientData=true`; `admin=true` continua
   independente. Se forem necessários acessos separados aos três ensaios,
   rever a proposta antes de codificar a política.
-- **Serviços:** propor recusa de AD até existir uma autorização específica.
-  Acrescentar `ad` a `KNOWN_DASHBOARDS` não pode ampliar automaticamente o
-  acesso dos serviços, que actualmente deriva dos dashboards conhecidos.
+- **Serviços:** recusa de AD nos dois modos. `SERVICE_DASHBOARDS` mantém
+  explicitamente VL/EID/TB, separado de `KNOWN_DASHBOARDS`; nem SQL Admin/global
+  nem claims adicionais num JWT HS256 concedem AD.
 - **Migração de permissões:** não conceder AD em massa nem alterar restrições
   existentes. Rever a atribuição inicial, o inventário e o verificador de JWT;
   novas capacidades precisam de token renovado.
@@ -135,9 +137,9 @@ o contrato e a classificação de pacientes para autorização, auditoria e cach
 6. **Regressão:** verificador de contrato, testes dirigidos e suite completa;
    todos os casos ignorados devem ter justificação registada.
 
-Os 25 casos SQL já existentes certificam contas/utilização, **não consultas
-AD ainda inexistentes**. AD-02 deve preparar uma fixture opt-in, alvo vazio e
-descartável e contas/amostras sintéticas para AD. Não reutilizar implicitamente
+Os 25 casos SQL originais certificam contas/utilização. AD-01 acrescentou 16
+casos de queries laboratoriais e AD-02 dois casos de acesso/auditoria AD,
+com fixture opt-in, alvo vazio e descartável e dados sintéticos. Não reutilizar implicitamente
 `DB_HIV_AD` ou credenciais da aplicação para criar/apagar tabelas em dados reais.
 O plano e os limites de desempenho serão avaliados com volume acordado;
 não definir um SLA arbitrário a partir das amostras de utilização da API.
@@ -166,5 +168,6 @@ Os indicadores clínicos AD recebidos precisam da fonte EPTS durante AD,
 conforme o [inventário](ad-dashboard-indicators.md); não esperar pela fase dos
 restantes reports para obter estas dependências.
 
-O próximo passo é validar os contratos CD4, os mapas/chaves/datas e a proposta
-HTTP; depois concluir AD-02 e implementar os dois primeiros endpoints CD4.
+O próximo passo, autorizado pelo utilizador após aprovar as regras iniciais,
+é implementar os dois primeiros endpoints CD4 numa branch própria, registando
+os campos/datas/chaves adoptados e as limitações da primeira versão.

@@ -97,7 +97,7 @@ def test_invalid_limit_configuration_is_generic_500(app, client, monkeypatch, va
 
 
 @pytest.mark.parametrize("report", REPORTS)
-@pytest.mark.parametrize("dashboard", ["bogus", "VL", "", "ad", ["vl", "tb"]])
+@pytest.mark.parametrize("dashboard", ["bogus", "VL", "", "epts", ["vl", "tb"]])
 def test_invalid_or_repeated_dashboard_is_400(client, report, dashboard):
     with patch.object(reports, report) as execute:
         response = get(client, report, dashboard=dashboard)

@@ -1,5 +1,25 @@
 # Histórico de versões da OpenLDR API
 
+## 2.1.6 — AD-02: preparação de acesso AD — 01/12/2026
+
+- Capacidade Clerk `ad` explícita para o namespace AD, comum a CD4, TB-LAM e
+  CrAg. O papel SQL não substitui o claim no modo activo; pacientes e
+  administração continuam independentes. Modo legado conserva `ad`/`global`/`Admin`.
+- Lista de serviços separada dos dashboards humanos: serviços mantêm VL/EID/TB
+  e não acedem a AD nos dois modos, mesmo com papel SQL Admin/global.
+- Migração inicial continua sem AD, preservando concessões/restrições existentes.
+  Inventário e verificador de JWT reconhecem concessões AD explícitas, sem
+  executar alterações no Clerk. O alias de sugestões HIV aceita humanos com AD.
+- Eventos e relatórios administrativos de utilização aceitam `dashboard=ad`;
+  classificação de auditoria identifica o namespace AD. Swagger/documentação
+  actualizados. Sem novas rotas clínicas, migrações ou modelos AD.
+- Testes com contas e JWT assinados, rotas apenas de teste, cache, pacientes,
+  serviços e inactivação; dois casos novos de integração SQL Server 2014.
+
+Preparação PATCH da política para os endpoints seguintes: **167 operações**
+mantidas. Nenhuma conta/metadado real alterado. A publicação dos primeiros
+endpoints CD4 fica para a etapa seguinte, após validar fontes/regras.
+
 ## Preparação AD-01 — sem alteração da API 2.1.5 — 01/12/2026
 
 - Recebidos os indicadores laboratoriais/clínicos de duas páginas Power BI e

@@ -45,6 +45,7 @@ from db.database import db
 from utilities import report_cache
 from utilities.permissions import (
     claim_allows_request,
+    dashboard_for_path,
     forbidden_response as permission_forbidden_response,
     permissions_enforced,
     permissions_for_token,
@@ -207,6 +208,9 @@ def authenticate_request():
             return None, permission_forbidden_response()
     else:
         # Legacy mode retains the persisted-role restrictions, including patients and writes.
+        # AD has no service grant, including when the stored role is Admin/global.
+        if permissions.service and dashboard_for_path(request.path) == "ad":
+            return None, forbidden_response()
         if not _authorizes_itself(request.path):
             if not role_can_access_path(role, request.path):
                 return None, forbidden_response()

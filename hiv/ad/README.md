@@ -15,8 +15,9 @@ O trabalho é backend; as imagens servem de referência aos dados a expor.
 Antes de implementar, preencher o
 [contrato do indicador](../../docs/templates/indicator-contract.md) e seguir a
 [integração AD/EPTS](../../docs/module-integration.md). A primeira entrega deve
-fechar as fontes e as permissões AD nos dois modos; a capacidade Clerk `ad`
-ainda não é reconhecida pela política publicada.
+fechar as fontes e regras dos indicadores. A preparação AD-02 na versão 2.1.6
+já reconhece a capacidade Clerk `ad` explícita, sem concedê-la na migração
+inicial nem a serviços. Não há ainda rotas clínicas AD publicadas.
 
 Adicionar cada conjunto pequeno, testar a paridade e o acesso HTTP e integrar
 em `izi` antes de avançar para o seguinte. O

@@ -14,18 +14,22 @@ from flask import current_app, g
 
 from configs import paths
 
-KNOWN_DASHBOARDS = frozenset({"vl", "eid", "tb"})
+# Service grants are explicit and independent of human dashboard capabilities.
+# Adding a domain must never silently broaden existing service accounts.
+SERVICE_DASHBOARDS = frozenset({"vl", "eid", "tb"})
+KNOWN_DASHBOARDS = frozenset({"vl", "eid", "tb", "ad"})
 
 # Match whole path components; unassigned subdivisions have no implicit access.
 _DASHBOARD_PREFIXES = (
     ("/hiv/vl", "vl"),
     ("/hiv/eid", "eid"),
+    ("/hiv/ad", "ad"),
     ("/tb/gx", "tb"),
     ("/tb/cultura", "tb"),
 )
 _READ_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 _SUGGESTION_DASHBOARDS = {
-    "/hiv/send-suggestion": frozenset({"vl", "eid"}),
+    "/hiv/send-suggestion": frozenset({"vl", "eid", "ad"}),
     "/hiv/vl/send-suggestion": frozenset({"vl"}),
     "/hiv/eid/send-suggestion": frozenset({"eid"}),
     "/tb/send-suggestion": frozenset({"tb"}),
@@ -95,12 +99,12 @@ def permissions_for_token(claims):
         return parse_claim(claims)
     name = claims.get("user_name")
     if isinstance(name, str) and name in service_account_names():
-        return Permissions(dashboards=KNOWN_DASHBOARDS, service=True)
+        return Permissions(dashboards=SERVICE_DASHBOARDS, service=True)
     return NO_PERMISSIONS
 
 
 def dashboard_for_path(path):
-    """The dashboard that owns a request path, or None for paths outside the three dashboards."""
+    """The dashboard that owns a request path, or None outside known domains."""
     for prefix, dashboard in _DASHBOARD_PREFIXES:
         if path == prefix or path.startswith(prefix + "/"):
             return dashboard
@@ -155,6 +159,8 @@ def claim_allows_request(permissions, path, method, query_args):
         return bool(permissions.dashboards)
     dashboard = dashboard_for_path(path)
     if dashboard is None or dashboard not in permissions.dashboards:
+        return False
+    if permissions.service and dashboard not in SERVICE_DASHBOARDS:
         return False
     if is_patient_request(path, query_args):
         return permissions.patient_data and not permissions.service

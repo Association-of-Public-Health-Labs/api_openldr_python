@@ -100,6 +100,15 @@ def test_flag_on_without_dashboard_access_is_403(app, client, clerk_config, monk
     assert len(stored(app)) == 1
 
 
+def test_ad_event_requires_explicit_capability_when_enforced(app, client, clerk_config, monkeypatch):
+    monkeypatch.setitem(app.config, "PERMISSIONS_ENFORCED", True)
+    payload = {"dashboard": "ad", "page": "/cd4"}
+    assert client.post(URL, headers=bearer(["vl"]), json=payload).status_code == 403
+    assert stored(app) == []
+    assert client.post(URL, headers=bearer(["ad"]), json=payload).status_code == 204
+    assert [row[1:3] for row in stored(app)] == [("ad", "/cd4")]
+
+
 def test_flag_off_any_known_dashboard_is_recorded(app, client, clerk_config, monkeypatch):
     monkeypatch.setitem(app.config, "PERMISSIONS_ENFORCED", False)
     assert client.post(URL, headers=bearer(), json={"dashboard": "eid", "page": "/x"}).status_code == 204

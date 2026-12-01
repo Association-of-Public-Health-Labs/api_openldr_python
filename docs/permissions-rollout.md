@@ -190,6 +190,36 @@ SQL nem certifica acesso a uma rota: testar HTTP separadamente. JWT antigos pode
 conservar permissões até serem renovados/expirarem. A desactivação SQL tem efeito
 no pedido protegido seguinte, antes do cache.
 
+## AD na versão 2.1.6
+
+A API reconhece `ad` no array `openldr.dashboards`, comum a CD4/TB-LAM/CrAg.
+Isto prepara a autorização: ainda não publica rotas clínicas AD. A migração
+inicial mantém `["vl","eid","tb"]`, incluindo para papéis SQL `ad`, `global`
+ou `Admin`; não concede a nova capacidade automaticamente nem substitui
+permissões existentes. O inventário aceita uma concessão AD explícita e válida.
+
+No fluxo administrativo autorizado do Clerk, rever os metadados actuais e
+acrescentar `ad` apenas às pessoas aprovadas, conservando os outros dashboards,
+`patientData`, `admin` e metadados da equipa. Uma concessão restrita pode ser:
+
+```json
+{"dashboards":["ad"],"patientData":false,"admin":false}
+```
+
+O exemplo é só a secção de permissões, não uma instrução para substituir todos
+os metadados. A alteração de SQL `role` não altera os claims Clerk. Depois,
+renovar o JWT pelo procedimento anterior e validar sem expor o token:
+
+```powershell
+python -m tools.check_clerk_token token-ad.txt --permissions --require-dashboard ad
+```
+
+O verificador não consulta SQL nem prova autorização HTTP. Validar o acesso
+real quando a primeira rota AD for publicada. `patientData` e `admin` continuam
+independentes. Serviços mantêm VL/EID/TB e AD é recusado nos dois modos, mesmo
+com papel SQL Admin. A conta activa é verificada em cada pedido, antes do cache.
+Não foram alterados metadados ou permissões reais durante AD-02.
+
 ## Gestão de contas depois dos 410
 
 - **Criar:** criar a identidade Clerk pelo fluxo administrativo autorizado e

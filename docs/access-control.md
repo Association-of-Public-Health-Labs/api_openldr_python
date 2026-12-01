@@ -20,21 +20,23 @@ O JWT de sessão Clerk verificado deve conter, por exemplo:
 {"openldr": {"dashboards": ["vl", "eid", "tb"], "patientData": false, "admin": false}}
 ```
 
-Os três identificadores reconhecidos são `vl`, `eid` e `tb`; `tb` abrange GX e
-cultura. Valores desconhecidos não concedem acesso. `patientData` e `admin`
+Os quatro identificadores reconhecidos são `vl`, `eid`, `tb` e `ad`; `tb`
+abrange GX e cultura, e `ad` abrange CD4, TB-LAM e CrAg. A capacidade AD foi
+preparada na versão 2.1.6; as rotas clínicas AD ainda não estão publicadas.
+Valores desconhecidos não concedem acesso. `patientData` e `admin`
 exigem o booleano JSON `true`, não strings ou números. Cada capacidade é
 independente: `admin=true` não concede dashboards nem acesso a pacientes.
 
 | Operação | Permissão exigida com a política activa |
 | --- | --- |
-| GET de relatórios `/hiv/vl/*`, `/hiv/eid/*`, `/tb/gx/*`, `/tb/cultura/*` | Respectivo dashboard |
+| GET de relatórios `/hiv/vl/*`, `/hiv/eid/*`, `/tb/gx/*`, `/tb/cultura/*`; política preparada `/hiv/ad/*` | Respectivo dashboard |
 | Pesquisas de pacientes e drill-downs TB com linhas individuais | Dashboard e `patientData=true` |
 | Agregados VL por unidade sanitária | Dashboard `vl`, sem exigir `patientData` |
 | GET de dicionários `/dict/*` | Pelo menos um dashboard reconhecido |
-| POST de sugestões | Dashboard da rota; alias HIV aceita `vl` ou `eid`, alias TB aceita `tb` |
+| POST de sugestões | Dashboard da rota; alias HIV aceita `vl`, `eid` ou `ad`, alias TB aceita `tb` |
 | POST `/usage/events` | Utilizador Clerk com acesso ao dashboard indicado no corpo |
 | Seis GET administrativos `/usage/*` e POST `/admin/audit` | Claim Clerk `admin=true` |
-| Outras escritas e namespaces sem política, incluindo AD | 403 antes da consulta |
+| Outras escritas e namespaces sem política | 403 antes da consulta |
 
 O papel SQL é conservado para compatibilidade e apresentação; não é um segundo
 limite às permissões Clerk neste modo. Assim, uma conta activa `user`/`global`
@@ -45,9 +47,16 @@ A desactivação SQL continua a recusar o JWT anterior no pedido seguinte.
 
 Tokens HS256 pessoais são recusados com 401 neste modo. Uma conta de serviço
 tem nome em `API_SERVICE_ACCOUNTS`, linha activa `user_id=svc-NAME` e `user_name=NAME`,
-coincidentes com o token verificado. Pode ler relatórios agregados e dicionários,
-mas não pacientes, sugestões, eventos ou operações administrativas. Claims de
+coincidentes com o token verificado. Pode ler relatórios agregados VL/EID/TB e
+dicionários, mas não AD, pacientes, sugestões, eventos ou operações administrativas. Claims de
 administração incluídos num token HS256 não elevam esses privilégios.
+
+`SERVICE_DASHBOARDS` conserva explicitamente `vl`, `eid`, `tb`; não deriva de
+`KNOWN_DASHBOARDS`. AD é recusado a serviços nos **dois modos**, mesmo com papel
+SQL `global`/`Admin`. A migração inicial continua sem conceder AD. Um operador
+deve atribuir `ad` explicitamente no Clerk e renovar o JWT; papel SQL ou
+`admin=true` isolado não concede AD no modo activo. Ver o
+[procedimento AD](permissions-rollout.md#ad-na-versão-216).
 
 `/auth/users`, `/auth/create`, `/auth/update` e `/auth/delete` devolvem **410**,
 inclusive sem token: a gestão passa para Clerk. Login de serviço e webhook

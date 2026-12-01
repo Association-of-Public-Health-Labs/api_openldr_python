@@ -127,7 +127,7 @@ def test_permission_preflight_accepts_complete_verified_claim(monkeypatch, capsy
 @pytest.mark.parametrize("permissions", [
     None, {}, [], "{}", {"dashboards": ["vl"]},
     {**VALID_PERMISSIONS, "dashboards": "vl"},
-    {**VALID_PERMISSIONS, "dashboards": ["ad"]},
+    {**VALID_PERMISSIONS, "dashboards": ["epts"]},
     {**VALID_PERMISSIONS, "dashboards": [True]},
     {**VALID_PERMISSIONS, "patientData": "true"},
     {**VALID_PERMISSIONS, "admin": 1},

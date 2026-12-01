@@ -40,7 +40,7 @@ class RecordPageView(Resource):
               properties:
                 dashboard:
                   type: string
-                  enum: [vl, eid, tb]
+                  enum: [vl, eid, tb, ad]
                   example: vl
                 page:
                   type: string
@@ -132,7 +132,7 @@ class UsageSummary(Resource):
             in: query
             required: false
             type: string
-            enum: [vl, eid, tb]
+            enum: [vl, eid, tb, ad]
         responses:
           200:
             description: Totals. previous covers the same number of days immediately before the start.
@@ -266,7 +266,7 @@ class UsageTopUsers(Resource):
             in: query
             required: false
             type: string
-            enum: [vl, eid, tb]
+            enum: [vl, eid, tb, ad]
           - name: limit
             in: query
             required: false
@@ -324,7 +324,7 @@ class UsageTopPages(Resource):
             in: query
             required: false
             type: string
-            enum: [vl, eid, tb]
+            enum: [vl, eid, tb, ad]
           - name: limit
             in: query
             required: false
@@ -377,7 +377,7 @@ class UsagePatientAccess(Resource):
             in: query
             required: false
             type: string
-            enum: [vl, eid, tb]
+            enum: [vl, eid, tb, ad]
         responses:
           200:
             description: One row per user and dashboard.

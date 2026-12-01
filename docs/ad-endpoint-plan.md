@@ -125,8 +125,8 @@ identificadores de pacientes em respostas/logs de erro.
 
 ## Acesso, testes e publicação
 
-AD-02 prepara modo legado `ad`/`global`/`Admin` para agregados e capacidade
-Clerk `ad` explícita, ainda inexistente na versão publicada. Serviços sem AD
+AD-02, implementada na versão 2.1.6, prepara modo legado `ad`/`global`/`Admin`
+para agregados e capacidade Clerk `ad` explícita. Serviços sem AD
 até decisão explícita. Preservar regras de administração/pacientes; esta entrega
 não cria pesquisas individuais. Verificar conta activa antes de cache/consultas.
 
@@ -137,5 +137,5 @@ iguais entre totais/séries/cascatas, sem média de taxas.
 
 Primeiros endpoints: MINOR, proposta **2.2.0** se não houver outra versão
 entretanto, com README/Swagger/changelog e migrações manuais antes da API.
-A preparação SQL/documental conserva 2.1.5 e 167 operações actuais. Branch
+A preparação de acesso usa 2.1.6 e conserva 167 operações actuais. Branch
 isolada → testes → merge `izi`; utilizador valida e integra depois em `dev`.

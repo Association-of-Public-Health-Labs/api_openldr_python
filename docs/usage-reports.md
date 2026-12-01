@@ -1,10 +1,13 @@
 # Relatórios de utilização e auditoria
 
-Regras introduzidas na versão **2.1.2**, preservadas na **2.1.4** e consolidadas
+Regras introduzidas na versão **2.1.2**, preservadas na **2.1.6** e consolidadas
 no [contrato público](api-contract.md), conforme o [plano](update-plan-2026-11.md).
 Os seis GET exigem uma conta SQL activa e JWT Clerk verificado com
 `openldr.admin=true`, nos dois modos de permissões. A autorização precede a
 validação dos filtros. Uma conta de serviço não consulta estes relatórios.
+
+Na versão 2.1.6, eventos, filtros e relatórios reconhecem `ad`. A capacidade
+AD não concede administração; os seis GET mantêm a exigência `admin=true`.
 
 ## Período e filtros
 
@@ -37,12 +40,12 @@ do serviço ou o INI e reiniciar os workers; os exemplos estão em
 
 | GET `/usage/…/` | Dashboard opcional | Limite de resultados |
 | --- | --- | --- |
-| `summary` | `vl`, `eid` ou `tb` | Não aceita `limit` |
+| `summary` | `vl`, `eid`, `tb` ou `ad` | Não aceita `limit` |
 | `active_users_by_month` | Não aceita; devolve todos, por mês/dashboard | Não aceita `limit` |
 | `by_dashboard` | Não aceita; devolve todos, por dashboard | Não aceita `limit` |
-| `top_users` | `vl`, `eid` ou `tb` | `limit=1..100`, omissão 10 |
-| `top_pages` | `vl`, `eid` ou `tb` | `limit=1..100`, omissão 5 |
-| `patient_access` | `vl`, `eid` ou `tb` | Não aceita `limit` |
+| `top_users` | `vl`, `eid`, `tb` ou `ad` | `limit=1..100`, omissão 10 |
+| `top_pages` | `vl`, `eid`, `tb` ou `ad` | `limit=1..100`, omissão 5 |
+| `patient_access` | `vl`, `eid`, `tb` ou `ad` | Não aceita `limit` |
 
 Nos quatro relatórios filtráveis, omitir `dashboard` consulta todos. Um valor
 vazio ou desconhecido é inválido. `dashboard` e `limit` só podem aparecer uma vez;

@@ -92,9 +92,10 @@ must set the intended profile. Restart after checkout changes. The
 indicator inventory, manual candidate SQL and the
 [backend endpoint proposal](docs/ad-endpoint-plan.md). Business definitions and
 clinical sources remain pending; the candidate queries are not executed by the API.
-AD packages remain placeholders and Clerk recognizes only vl/eid/tb; do not
-publish new AD/EPTS paths or broaden service permissions without an explicit
-access-policy change and approved source/indicator contract.
+AD packages remain placeholders; Clerk recognizes vl/eid/tb/ad. AD requires an
+explicit human grant. SERVICE_DASHBOARDS and initial migration grants remain
+vl/eid/tb, never implicitly include ad. Services cannot access AD in either mode.
+Do not publish clinical AD/EPTS routes before approved source/indicator contracts.
 
 All modules follow the same architecture. **Use TB GeneXpert (`tb/gxpert/`) as the reference implementation** when creating new modules.
 

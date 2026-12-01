@@ -18,6 +18,8 @@ from urllib.parse import quote
 from auth.roles import CANONICAL_ROLES
 from tools.permission_readiness import permission_issues, permission_snapshot, users_app
 
+# Preserve the existing initial rollout. AD requires a separate explicit grant;
+# do not derive this list from KNOWN_DASHBOARDS or a user's legacy role.
 DASHBOARDS = ["vl", "eid", "tb"]
 PAGE_SIZE = 100
 HTTP_TIMEOUT = 30
