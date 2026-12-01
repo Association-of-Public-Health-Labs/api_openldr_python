@@ -9,8 +9,10 @@ current API and the requirements for the next domains. New modules share one
 route registry and can run `python -m tools.check_api_contract` before merging.
 Swagger now selects the host/scheme order from the checkout branch at startup;
 see the [environment contract](docs/api-contract.md). The dedicated
-[AD implementation plan](docs/ad-implementation-plan.md) awaits the indicators
-to define models, services, controllers and endpoints without assumed formulas.
+[AD implementation plan](docs/ad-implementation-plan.md) now includes the
+received indicators, [candidate SQL](sql/ad/README.md) and an
+[endpoint proposal](docs/ad-endpoint-plan.md) for models, services and controllers.
+AD routes remain unpublished until definitions, sources and access are validated.
 Stage 4 passed all 25 native SQL Server 2014 integration cases on 1 December
 2026; see the [SQL validation runbook](docs/sqlserver-validation.md). Personal
 API acceptance and production deployment remain separate steps.
