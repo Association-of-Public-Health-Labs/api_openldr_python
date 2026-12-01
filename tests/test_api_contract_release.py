@@ -18,6 +18,7 @@ def no_live_io(monkeypatch):
     monkeypatch.setattr("requests.sessions.Session.request", refuse)
     monkeypatch.delenv("SWAGGER_HOST", raising=False)
     monkeypatch.delenv("SWAGGER_SCHEMES", raising=False)
+    monkeypatch.delenv("OPENLDR_ENV", raising=False)
 
 
 @pytest.fixture
@@ -116,14 +117,15 @@ def test_public_docs_do_not_authorize_protected_data(contract_app, enforced):
             assert client.open(path, method=method).status_code == 410
 
 
-def test_swagger_defaults_and_overrides_are_isolated():
+def test_swagger_defaults_and_overrides_are_isolated(monkeypatch):
+    monkeypatch.setattr("utilities.swagger._current_git_branch", lambda: "izi")
     baseline = deepcopy(swagger_template)
     local = build_swagger_template({})
     assert local["host"] == "localhost:5000" and local["schemes"] == ["http", "https"]
     production = build_swagger_template({"SWAGGER_HOST": "api.openldr.org.mz", "SWAGGER_SCHEMES": "https"})
     production["tags"].clear()
     assert production["host"] == "api.openldr.org.mz" and production["schemes"] == ["https"]
-    assert swagger_template == baseline and local == baseline
+    assert swagger_template == baseline and build_swagger_template({}) == local
 
 
 @pytest.mark.parametrize("host", ["localhost:5000", "127.0.0.1:9001", "[::1]:5000", "dev.openldr.org.mz"])

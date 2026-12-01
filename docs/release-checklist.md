@@ -1,6 +1,6 @@
 # Integração e publicação da API
 
-Roteiro da versão **2.1.4**. O [contrato público](api-contract.md) e o
+Roteiro da versão **2.1.5**. O [contrato público](api-contract.md) e o
 [plano](update-plan-2026-11.md) identificam os modos de permissões e o estado
 das etapas. A publicação num servidor e qualquer push são operações separadas
 da integração local de código.
@@ -64,11 +64,12 @@ Confirmar acesso de leitura às fontes e escrita apenas à base de contas/audito
 quando necessário; não copiar credenciais entre módulos por conveniência.
 
 No processo do serviço configurar SQL/Clerk, segredo Flask forte, partes
-autorizadas Clerk, serviço de email quando utilizado e opções Swagger:
+autorizadas Clerk e serviço de email quando utilizado. Numa branch `dev` com
+esta implementação, o Swagger selecciona automaticamente a homologação. Para
+um pacote/contentor ou HEAD destacado, seleccionar explicitamente o perfil:
 
 ```text
-SWAGGER_HOST=dev.openldr.org.mz
-SWAGGER_SCHEMES=https
+OPENLDR_ENV=dev
 ```
 
 Decidir explicitamente `PERMISSIONS_ENFORCED`. Só o valor `1` no ambiente activa
@@ -96,9 +97,11 @@ Confirmar que a gestão substituta Clerk está operacional antes de retirar a ge
 5. Executar a validação manual abaixo e registar os resultados agregados.
 6. Depois da validação pessoal, integrar em `dev` conforme autorizado. A passagem
    para produção repete a ordem de migrações, configuração, reinício e verificação,
-   com `SWAGGER_HOST=api.openldr.org.mz` e `SWAGGER_SCHEMES=https`.
+   usando a branch de produção com esta versão (`master` ou alias documentado)
+   ou `OPENLDR_ENV=prod`. O perfil publica `https,http`; overrides explícitos
+   continuam disponíveis quando o ambiente necessitar de outro host/esquema.
 
-A versão 2.1.4 não acrescenta uma migração: consolida o contrato, a configuração
+A versão 2.1.5 não acrescenta uma migração: consolida o contrato, a configuração
 da documentação e as verificações de integração sobre os scripts já validados.
 
 ## Validação manual no modo escolhido

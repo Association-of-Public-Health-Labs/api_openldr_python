@@ -2,11 +2,15 @@
 
 A RESTful API for epidemiological and laboratory reporting, with endpoints for Tuberculosis (TB) GeneXpert, HIV Viral Load (VL), HIV EID, dictionary data, and user authentication.
 
-**Current code version: 2.1.4.**
+**Current code version: 2.1.5.**
 The [public contract](docs/api-contract.md), [release checklist](docs/release-checklist.md)
 and [AD/EPTS integration guide](docs/module-integration.md) consolidate the
 current API and the requirements for the next domains. New modules share one
 route registry and can run `python -m tools.check_api_contract` before merging.
+Swagger now selects the host/scheme order from the checkout branch at startup;
+see the [environment contract](docs/api-contract.md). The dedicated
+[AD implementation plan](docs/ad-implementation-plan.md) awaits the indicators
+to define models, services, controllers and endpoints without assumed formulas.
 Stage 4 passed all 25 native SQL Server 2014 integration cases on 1 December
 2026; see the [SQL validation runbook](docs/sqlserver-validation.md). Personal
 API acceptance and production deployment remain separate steps.
@@ -45,6 +49,7 @@ the new API version; see the [deployment guide](docs/user-deactivation.md).
 - [Public API contract](docs/api-contract.md)
 - [Integration and release checklist](docs/release-checklist.md)
 - [Next modules: AD and EPTS](docs/module-integration.md)
+- [AD implementation plan](docs/ad-implementation-plan.md)
 - [Troubleshooting](#troubleshooting)
 - [Error Handling](#error-handling)
 
@@ -676,14 +681,21 @@ and the publication order. No production migration is executed automatically.
 Follow the [release checklist](docs/release-checklist.md): validate in test,
 apply/verify account and usage migrations before the API, prepare accounts and
 claims, deploy and restart every worker, then check authorized/denied requests.
-Version 2.1.4 introduces no new SQL migration.
+Version 2.1.5 introduces no new SQL migration.
 
-Swagger supports process variables `SWAGGER_HOST` and `SWAGGER_SCHEMES`.
-For homologation use `dev.openldr.org.mz` / `https`; for production use
-`api.openldr.org.mz` / `https`. Hosts contain no URL scheme or path.
-Unset/empty values preserve the team's `localhost:5000` / `http,https` defaults.
-These settings and `PERMISSIONS_ENFORCED` are process-only; the application
-does not load them from the INI. See the [public contract](docs/api-contract.md).
+Swagger reads this checkout's branch at startup, including linked worktrees:
+`izi` uses `localhost:5000` / `http,https`; `dev` uses `dev.openldr.org.mz` /
+`https,http`; production (`master`, also `main`, `prod`, `production`) uses
+`api.openldr.org.mz` / `https,http`. No source edit is needed when changing branches.
+Restart the service after changing a checkout. The target branch must contain
+this version of the implementation.
+
+`OPENLDR_ENV=izi|dev|prod` selects a profile explicitly for detached or packaged
+deployments without Git metadata. `SWAGGER_HOST` and `SWAGGER_SCHEMES` override
+individual values. Blank values retain the selected profile; unknown branches
+or missing Git metadata fall back to the local profile. These settings and
+`PERMISSIONS_ENFORCED` are process-only, not INI keys. Python does not load `.env`
+automatically. See the [public contract](docs/api-contract.md).
 
 ### Production (Waitress + NSSM on Windows)
 
