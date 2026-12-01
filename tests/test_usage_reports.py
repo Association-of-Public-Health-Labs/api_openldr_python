@@ -264,3 +264,12 @@ def test_stored_role_policy_still_guards_dashboards(app, client):
         User.query.filter_by(user_id="user_abc").update({"role": "user"})
         db.session.commit()
     assert client.get("/hiv/vl/summary/tat_by_month/", headers=bearer()).status_code == 403
+
+
+def test_ad_filter_counts_only_ad_and_still_requires_admin(app, client):
+    seed(app, events=[("ad-user", "ad", "/cd4", at(2)), ("vl-user", "vl", "/lab", at(2))])
+    response = get(client, "summary", query=f"interval_dates={RANGE}&dashboard=ad")
+    assert response.status_code == 200
+    assert response.get_json()["active_users"] == 1
+    ad_headers = {"Authorization": "Bearer " + make_clerk_token(openldr={"dashboards": ["ad"], "admin": False})}
+    assert get(client, "summary", query=f"interval_dates={RANGE}&dashboard=ad", headers=ad_headers).status_code == 403

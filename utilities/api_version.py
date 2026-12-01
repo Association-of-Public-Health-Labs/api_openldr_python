@@ -1,3 +1,3 @@
 """Public API release version; update together with CHANGELOG.md."""
 
-API_VERSION = "2.1.5"
+API_VERSION = "2.1.6"

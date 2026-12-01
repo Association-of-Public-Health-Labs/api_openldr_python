@@ -2,7 +2,7 @@
 
 A RESTful API for epidemiological and laboratory reporting, with endpoints for Tuberculosis (TB) GeneXpert, HIV Viral Load (VL), HIV EID, dictionary data, and user authentication.
 
-**Current code version: 2.1.5.**
+**Current code version: 2.1.6.**
 The [public contract](docs/api-contract.md), [release checklist](docs/release-checklist.md)
 and [AD/EPTS integration guide](docs/module-integration.md) consolidate the
 current API and the requirements for the next domains. New modules share one
@@ -12,7 +12,9 @@ see the [environment contract](docs/api-contract.md). The dedicated
 [AD implementation plan](docs/ad-implementation-plan.md) now includes the
 received indicators, [candidate SQL](sql/ad/README.md) and an
 [endpoint proposal](docs/ad-endpoint-plan.md) for models, services and controllers.
-AD routes remain unpublished until definitions, sources and access are validated.
+AD access is prepared in both modes; Clerk requires an explicit `ad` grant and
+services retain VL/EID/TB only. Usage events/reports accept `ad`. Clinical AD
+routes remain unpublished until definitions and sources are validated.
 Stage 4 passed all 25 native SQL Server 2014 integration cases on 1 December
 2026; see the [SQL validation runbook](docs/sqlserver-validation.md). Personal
 API acceptance and production deployment remain separate steps.
@@ -541,7 +543,7 @@ password update; their Clerk authentication continues to work.
 
 The following stored-role rules apply with `PERMISSIONS_ENFORCED` off. With
 `PERMISSIONS_ENFORCED=1`, verified Clerk `openldr` claims determine access instead:
-`dashboards` (`vl`, `eid`, `tb`), `patientData` and `admin` are independent.
+`dashboards` (`vl`, `eid`, `tb`, `ad`), `patientData` and `admin` are independent.
 The SQL account must still exist and be active on every protected data request.
 An assigned dashboard grants its reports; patient rows also require `patientData`.
 Shared dictionaries require any dashboard and suggestions require their
@@ -561,7 +563,8 @@ checked on the next request even with a previously issued JWT or cached report.
 API service tokens must match an active `svc-NAME` row and an allowlisted
 `user_name`. They only read reports and dictionaries, never patients, suggestions,
 tracking events or administrative operations, even if the stored role is Admin.
-Unknown namespaces, including future AD endpoints, are denied in enforced mode.
+Unknown namespaces are denied in enforced mode. AD requires an explicit Clerk
+grant; service accounts have no AD grant in either mode, even with SQL Admin.
 
 - **vl**, **dpi**, **tb_gx**, **tb_cl**, **ad** — Reports for the assigned subdivision.
 - **global** — Reports across all subdivisions, without user-management privileges.
@@ -683,7 +686,7 @@ and the publication order. No production migration is executed automatically.
 Follow the [release checklist](docs/release-checklist.md): validate in test,
 apply/verify account and usage migrations before the API, prepare accounts and
 claims, deploy and restart every worker, then check authorized/denied requests.
-Version 2.1.5 introduces no new SQL migration.
+Version 2.1.6 introduces no new SQL migration.
 
 Swagger reads this checkout's branch at startup, including linked worktrees:
 `izi` uses `localhost:5000` / `http,https`; `dev` uses `dev.openldr.org.mz` /

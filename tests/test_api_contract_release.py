@@ -61,11 +61,11 @@ def test_production_entrypoint_uses_same_registry_and_swagger_environment(monkey
 
 
 def test_missing_documentation_and_unclassified_new_domain_fail(contract_app):
-    contract_app.add_url_rule("/hiv/ad/crag/example/", endpoint="future_example", view_func=lambda: {})
+    contract_app.add_url_rule("/hiv/unassigned/example/", endpoint="future_example", view_func=lambda: {})
     spec = contract_app.test_client().get("/apispec_1.json").get_json()
-    assert "Undocumented operation: GET /hiv/ad/crag/example/" in contract.audit_spec(contract_app, spec)
-    spec["paths"]["/hiv/ad/crag/example/"] = {"get": {"responses": {"200": {"description": "Example"}}}}
-    assert "No enforced access policy: GET /hiv/ad/crag/example/" in contract.audit_spec(contract_app, spec)
+    assert "Undocumented operation: GET /hiv/unassigned/example/" in contract.audit_spec(contract_app, spec)
+    spec["paths"]["/hiv/unassigned/example/"] = {"get": {"responses": {"200": {"description": "Example"}}}}
+    assert "No enforced access policy: GET /hiv/unassigned/example/" in contract.audit_spec(contract_app, spec)
 
 
 @pytest.mark.parametrize("defect, expected", [

@@ -1,6 +1,6 @@
 # Contrato público da OpenLDR API
 
-Contrato consolidado da versão **2.1.5**, a partir da Etapa 5 do
+Contrato consolidado da versão **2.1.6**, a partir da Etapa 5 do
 [plano de actualização](update-plan-2026-11.md). Os caminhos e métodos efectivos
 estão no Swagger, em `/apispec_1.json` e `/apidocs/`. Ambos são públicos; a
 visibilidade da documentação não concede acesso aos dados.
@@ -23,7 +23,10 @@ em **167 caminhos**. Não são adicionadas rotas AD ou EPTS.
 | Utilização e auditoria | `/usage/*`, `/admin/audit` | [Relatórios de utilização](usage-reports.md) |
 
 O [módulo AD](../hiv/ad/) é uma estrutura inicial. O papel legado `ad` está
-reservado, mas `KNOWN_DASHBOARDS` reconhece apenas `vl`, `eid` e `tb`.
+reservado e a política Clerk já reconhece `ad`, além de `vl`, `eid` e `tb`.
+Exige concessão explícita; a migração inicial e os serviços mantêm apenas
+VL/EID/TB. Serviços não podem consultar AD em nenhum dos modos. As rotas
+CD4/TB-LAM/CrAg ainda não estão publicadas; a preparação não cria endpoints.
 EPTS ainda não tem namespace, bind ou permissão definidos. A
 [integração de módulos](module-integration.md) estabelece os próximos passos.
 

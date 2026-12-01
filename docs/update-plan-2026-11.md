@@ -725,3 +725,49 @@ mapas, população e referência continua pendente antes de publicar indicadores
 Próximo trabalho: fechar contrato CD4, acesso AD-02 e dois endpoints CD4 com
 modelos/serviços/controladores/Swagger. Fontes clínicas EPTS ainda necessárias.
 `dev`/produção mantêm-se para integração pelo utilizador após validação.
+
+## AD-02 — política de acesso — 01/12/2026
+
+Branch `feat/ad-access-policy`, base `izi` em `0076fd0`, API **2.1.6**.
+`ad` é reconhecido no Clerk e no namespace, eventos/filtros de utilização,
+classificação de auditoria e ferramentas de inventário/verificação. Concessão
+humana explícita; a migração inicial e os serviços continuam VL/EID/TB.
+Serviços não consultam AD nos dois modos, mesmo com papel SQL Admin/global.
+O alias de sugestões HIV aceita a capacidade AD, sem conceder outros ensaios.
+
+Preservados os papéis legados, verificação de conta activa por pedido,
+independência de pacientes/administração, perfis Swagger por branch e 167
+operações. Não houve alteração de contas ou metadados Clerk reais, DDL ou
+publicação de rotas clínicas. Probes AD só existem em aplicações de teste.
+
+Validação: **3 494 aprovados, um skip EID anterior**, 55,12 segundos; **43/43
+SQL nativos** aprovados, incluindo dois casos AD-02 de JWT, serviços,
+inactivação, controlo activo, eventos e auditoria em SQL Server 2014.
+O verificador de contrato confirmou 2.1.6/167 operações sem problemas.
+Testes anteriores que tratavam AD como desconhecido passaram a usar EPTS ou
+um domínio não atribuído; continuam a comprovar recusa de capacidades desconhecidas.
+
+Ficheiros alterados:
+
+- [Política](../utilities/permissions.py), [gate](../utilities/controller_helpers.py),
+  [migração de permissões](../tools/migrate_permissions.py),
+  [Swagger](../utilities/swagger.py), [versão](../utilities/api_version.py) e
+  [documentação dos eventos](../usage/controller.py).
+- [Testes AD](../tests/test_ad_access_policy.py),
+  [SQL AD](../tests/test_sqlserver_ad_access.py),
+  [eventos](../tests/test_usage_events.py), [relatórios](../tests/test_usage_reports.py),
+  [validação de filtros](../tests/test_usage_report_validation.py),
+  [contrato](../tests/test_api_contract_release.py),
+  [verificador JWT](../tests/test_check_clerk_token.py) e
+  [rollout](../tests/test_permissions_rollout.py).
+- [README](../README.md), [orientações](../CLAUDE.md), [changelog](../CHANGELOG.md),
+  [acesso](access-control.md), [rollout](permissions-rollout.md),
+  [contrato público](api-contract.md), [utilização](usage-reports.md),
+  [publicação](release-checklist.md), [módulos](module-integration.md),
+  [plano AD](ad-implementation-plan.md), [endpoints](ad-endpoint-plan.md),
+  [entrada AD](../hiv/ad/README.md) e este registo.
+
+Durante a execução, o utilizador aprovou as regras iniciais CD4 e autorizou a
+primeira implementação, com evolução futura. Após merge técnico em `izi`,
+seguir para AD-03 numa branch própria: dois endpoints CD4, campos/datas/chaves
+explicitados, testes e versão MINOR. `dev` continua para integração manual.

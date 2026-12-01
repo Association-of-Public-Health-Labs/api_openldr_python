@@ -42,7 +42,7 @@ def test_clerk_blocked_account_receives_neither_initial_nor_admin_grant(field):
 @pytest.mark.parametrize("metadata", [
     {"admin": False}, {"admin": None}, {"patientData": False}, {"dashboards": []},
     {"dashboards": ["vl"]}, {"dashboards": "vl"}, [], False,
-    {"dashboards": ["ad"], "patientData": True, "admin": True},
+    {"dashboards": ["epts"], "patientData": True, "admin": True},
     {"dashboards": ["vl"], "patientData": 1, "admin": False},
 ])
 def test_partial_invalid_and_explicit_false_keys_are_never_repaired(metadata):
