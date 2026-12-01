@@ -45,7 +45,7 @@ de nenhuma das cinco etapas abaixo.
 | 1 | `fix/auth-permission-consistency` | Autorização coerente entre a pipeline e os serviços | Validada pessoalmente pelo utilizador em 24/11/2026 |
 | 2 | `fix/legacy-permissions-rollout` | Transição segura das contas e da gestão via Clerk | Validada pessoalmente pelo utilizador em 24/11/2026 |
 | 3 | `fix/usage-report-validation` | Validação e limites dos relatórios de utilização | Passagem à Etapa 4 autorizada pelo utilizador em 24/11/2026 |
-| 4 | `test/sqlserver-auth-usage` | Migrações e integração verificadas em SQL Server 2014 | Preparada na branch isolada; execução SQL pendente por falta de ligação de teste |
+| 4 | `test/sqlserver-auth-usage` | Migrações e integração verificadas em SQL Server 2014 | 25 casos SQL reais aprovados em 01/12/2026; aguarda validação pessoal da API |
 | 5 | `docs/api-contract-release` | Contrato público consolidado e roteiro de publicação | Aguarda conclusão e validação pessoal da Etapa 4 |
 
 ## Etapa 1 Autorizar pedidos de forma coerente
@@ -490,3 +490,73 @@ Ficheiros preparados:
   [orientações do projecto](../CLAUDE.md).
 - [Roteiro SQL](sqlserver-validation.md), [guia de desactivação](user-deactivation.md)
   e este [plano](update-plan-2026-11.md).
+
+## Fecho técnico da Etapa 4 — 01/12/2026
+
+O utilizador disponibilizou a base descartável
+`OpenLDR_API_test_deactivation_validation` e as duas variáveis de teste num
+`.env` local ignorado pelo Git, na worktree isolada. Foram carregadas apenas
+essas chaves no processo, sem usar credenciais/bases da API e sem instalar
+dependências. A inspecção de leitura confirmou SQL Server **major 12**,
+compatibilidade **120** e base vazia antes do ensaio.
+
+A ligação original recusou a cadeia do certificado. Apenas no processo de
+teste foi usado `Encrypt=yes;TrustServerCertificate=yes`; o ficheiro local,
+a configuração da aplicação e a confiança do sistema foram preservados.
+O [roteiro SQL](sqlserver-validation.md) regista a limitação e a preparação
+necessária para repetir o ensaio com validação de certificado.
+
+Na primeira execução, 24 casos SQL passaram e um teste de remoção legada
+recebeu 422 porque enviava um JWT Clerk à rota Flask-JWT. A correcção
+`e0ee228` obtém tokens pelo login local, confirma 403 para a conta sem privilégios
+e volta a autenticar a conta activa após desactivar a conta alvo. Preserva o
+contrato da API, sem alterar a autenticação para acomodar o teste.
+
+Antes da suite completa, os commits `cf7a8b5` e `f013a4c` de `izi` foram
+incorporados na branch isolada pelo merge `21975e4`. Foram preservados o host
+Swagger local e o modo debug da execução directa, sem alterações adicionais
+nesse código da equipa. A versão central, o resumo Swagger, o README e o
+changelog passam de candidata para **2.1.3**.
+
+| Verificação executada | Resultado |
+| --- | --- |
+| Executor de certificação SQL Server 2014 | Código 0; 35 aprovados, incluindo os 25 casos SQL reais |
+| Suite completa após incorporar `izi` | 3 308 aprovados, 1 ignorado, nenhuma falha; 47,04 s |
+| Casos SQL dentro da suite completa | 25 executados e aprovados, nenhum ignorado |
+| Único teste ignorado | Caso EID anterior, `single-row route` |
+| Inspecção após a suite | Base de teste com zero tabelas de utilizador |
+| Swagger JSON e UI | HTTP 200, versão 2.1.3; host/esquemas locais preservados |
+| `git diff --check` | Sem erros |
+| Ligações locais na documentação revista | 173 verificadas, nenhuma em falta |
+
+O ensaio de 20 000 eventos/200 utilizadores mediu, no executor dirigido,
+0,5394 s, 0,914 MiB de pico Python e três SELECT no pedido HTTP (incluindo
+validação da conta). O plano capturado usou `PK_openldr_usage_events`, com
+custo estimado 1,49474. A suite completa voltou a executar o cenário
+(0,5127 s, 0,912 MiB). São observações sintéticas, sem certificação de SLA,
+CPU/leituras do servidor, durabilidade entre workers ou rede/Clerk publicados.
+
+Inventário final da etapa (15 ficheiros, relativamente ao `izi` em `f013a4c`):
+
+- [Exemplo de ambiente](../.env.example), [README](../README.md),
+  [changelog](../CHANGELOG.md) e [orientações do projecto](../CLAUDE.md).
+- [Versão central](../utilities/api_version.py) e
+  [resumo Swagger](../utilities/swagger.py).
+- [Migração manual de utilização/auditoria](../tools/sql/2026-11-05-usage-tables.sql),
+  [guarda de destino](../tools/sqlserver_test_target.py) e
+  [executor da etapa](../tools/validate_sqlserver_stage.py).
+- [Testes de migração de contas](../tests/test_user_deactivation_migration.py),
+  [integração SQL de contas/utilização](../tests/test_sqlserver_auth_usage.py) e
+  [testes das recusas](../tests/test_sqlserver_test_safety.py).
+- [Roteiro SQL](sqlserver-validation.md),
+  [guia de desactivação](user-deactivation.md) e este plano.
+
+A entrega integra localmente esta branch em `izi` após os controlos técnicos;
+não publica a API nem altera bases da aplicação. Para validar em homologação,
+aplicar primeiro a [migração de contas](../sql/auth/001_add_user_is_active.sql)
+e a migração de utilização/auditoria, executar a
+[verificação de contas](../sql/auth/002_verify_user_is_active.sql), publicar
+a API de teste e validar login, acesso autorizado/negado, desactivação/repetição,
+JWT anteriores, conta activa de controlo e histórico. O utilizador faz depois
+o merge para `dev` e autoriza a Etapa 5. A ordem de publicação mantém as
+migrações verificadas antes da API e reinício dos workers.

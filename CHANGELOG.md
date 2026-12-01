@@ -1,27 +1,33 @@
 # Histórico de versões da OpenLDR API
 
-## 2.1.3-rc.1 — candidata da Etapa 4, execução SQL pendente
+## 2.1.3 — validação SQL Server 2014 da Etapa 4 — 01/12/2026
 
 - A migração de utilização/auditoria passa a declarar `Utils` como destino,
   confirmar a base, usar uma transacção e rejeitar colunas, chaves, defaults ou
-  índices incompatíveis. A reaplicação prevista conserva linhas/identidades;
-  a execução e rollback efectivos ainda exigem SQL Server de teste.
+  índices incompatíveis. Execução nativa, reaplicação, preservação de eventos
+  e rollback verificados numa base SQL Server 2014 descartável.
 - Harness reforçado para recusar qualquer tabela de utilizador preexistente,
   configuração parcial e ligações a outra base, sem procurar credenciais da API.
 - Acrescentados 11 casos de integração a SQL Server 2014: autenticação e JWT nos
   dois modos, histórico/reaplicação, relatórios, Unicode/agrupamentos, defaults,
   alterações incompatíveis, repetição de leitura e plano/medição de volume.
-  Estes casos estão preparados, não certificados neste ambiente.
+  Os 25 casos SQL reais (14 de migração e 11 de integração) foram executados
+  e aprovados em SQL Server major 12, compatibilidade 120.
+- Suite completa aprovada: 3 308 testes e um caso EID anterior ignorado.
+  A inspecção final confirmou zero tabelas na base descartável após rollback.
 - O executor `python -m tools.validate_sqlserver_stage` exige engine 12 e
   compatibilidade 120. Falta de configuração dá código 2; casos SQL ignorados,
   desmarcados ou falhados impedem código 0. Não usa SQLite como substituto.
+- Corrigido o ensaio de remoção legada para obter tokens pelo login local,
+  preservando o contrato Flask-JWT existente. Verificados o 403 da conta sem
+  privilégios e o login da conta activa de controlo após a desactivação.
 
-A versão central anuncia a candidata também no Swagger. Não há novas rotas nem
-mudança de permissões. A candidata permanece na branch isolada até executar os
-25 casos SQL reais e a suite completa. O [roteiro SQL](docs/sqlserver-validation.md)
-documenta as variáveis, permissões, limites, resultados disponíveis e a ordem de
-publicação: migrações verificadas antes da nova API. Não foi feito merge para
-`izi`, aplicada migração ou alterada conta real nesta preparação.
+A versão central e o Swagger anunciam 2.1.3. Não há novas rotas nem mudança
+de permissões. O [roteiro SQL](docs/sqlserver-validation.md) documenta os
+resultados nativos, limites do ensaio e ordem de publicação: migrações verificadas
+antes da nova API. Contas e bases da aplicação não foram alteradas; os dados
+sintéticos foram revertidos. A validação pessoal da API e o merge para `dev`
+continuam a cargo do utilizador.
 
 ## 2.1.2 — validação e processamento dos relatórios de utilização
 

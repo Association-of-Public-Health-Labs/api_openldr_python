@@ -1,10 +1,12 @@
 # Validação SQL Server 2014 — Etapa 4
 
-Preparação na branch isolada `test/sqlserver-auth-usage`, a partir de `izi`
-em `eb5cc6b`. Candidata **2.1.3-rc.1**, sem integração/publicação enquanto a
-execução SQL real estiver pendente. O [plano](update-plan-2026-11.md) exige
-SQL Server antes de considerar esta etapa aprovada. A branch `izi` conserva
-a versão validada 2.1.2 e a configuração Swagger do utilizador.
+Etapa executada na branch isolada `test/sqlserver-auth-usage`, a partir de `izi`
+em `eb5cc6b`, depois actualizada com `izi` em `f013a4c`. Em **01/12/2026**, todos
+os **25 casos SQL reais** foram aprovados numa base SQL Server 2014, major 12,
+compatibilidade 120. A versão passa para **2.1.3**. A validação pessoal da API
+e a integração em `dev` continuam a cargo do utilizador, conforme o
+[plano](update-plan-2026-11.md). As configurações locais do utilizador foram
+preservadas: Swagger em localhost e modo debug na execução directa.
 
 ## Ambiente necessário
 
@@ -24,6 +26,20 @@ Uma configuração parcial é erro. Não colocar a ligação real em commits, li
 de comando, inventários partilhados ou conversas; o código lê-a do ambiente.
 O exemplo [.env.example](../.env.example) declara apenas os nomes, sem valores.
 O Python não carrega `.env` automaticamente.
+
+Se guardar as duas variáveis num `.env` local ignorado pelo Git, carregá-las
+explicitamente no processo de teste. Importar apenas essas duas chaves; o
+ensaio não deve importar a configuração de produção nem imprimir a ligação.
+Neste ensaio foi feito esse carregamento, sem instalar dependências adicionais
+nem alterar o ficheiro local.
+
+O driver usado foi `ODBC Driver 18 for SQL Server`. A ligação original tinha
+`Encrypt=yes;TrustServerCertificate=no` e recusou o certificado por não confiar
+na autoridade emissora. Apenas no processo deste ensaio foi usado
+`Encrypt=yes;TrustServerCertificate=yes`, conservando a encriptação e aceitando
+o certificado do alvo descartável. O `.env`, as definições da API e a confiança
+global do sistema não foram alterados. Uma ligação com verificação de
+certificado exige um certificado e uma autoridade confiáveis no cliente.
 
 O login de teste precisa de criar/alterar tabelas, índices, defaults e foreign
 keys nessa base e de consultar metadados e planos (`SHOWPLAN`). Uma conta com
@@ -119,9 +135,10 @@ renomeia, remove ou repara automaticamente estruturas existentes.
 Na reaplicação, um schema incompatível provoca erro e rollback, para revisão
 manual. A substituição do nome de base só é feita pelo harness com o prefixo
 descartável; o script entregue para aplicação manual continua a apontar para
-`Utils`. Esta alteração ainda não foi executada num motor T-SQL neste ambiente.
+`Utils`. A revisão foi executada e reaplicada em SQL Server 2014 na Etapa 4,
+incluindo os cenários de recusa transaccional de schema incompatível.
 
-## Estado desta preparação
+## Preparação inicial em 24/11/2026
 
 Em 24/11/2026, as duas variáveis de teste estão ausentes nos âmbitos processo,
 utilizador e máquina. O driver ODBC 18 está instalado; não existe um alvo de
@@ -134,12 +151,55 @@ preparados e explicitamente ignorados enquanto faltar a configuração. Nenhuma
 migração, conta ou configuração real foi alterada; a candidata não foi integrada
 em `izi`. Os números da suite e os ficheiros constam do [registo da etapa](update-plan-2026-11.md).
 
+## Execução real em 01/12/2026
+
+A inspecção só de leitura confirmou a base
+`OpenLDR_API_test_deactivation_validation`, SQL Server major **12**,
+compatibilidade **120** e **zero tabelas de utilizador** antes do ensaio.
+O executor terminou com **código 0**: **35 testes aprovados**, dos quais
+**25 casos SQL reais** e 10 verificações estáticas, sem casos SQL ignorados.
+A suite completa, já com os commits recentes de `izi` incorporados e a versão
+2.1.3, terminou com **3 308 aprovados, 1 ignorado e nenhuma falha** em 47,04 s.
+O único ignorado é o caso EID preexistente `single-row route`; os 25 casos SQL
+passaram também nesta execução. Uma nova inspecção de leitura confirmou
+**zero tabelas de utilizador** após a suite: schema e dados sintéticos revertidos.
+O Swagger JSON/UI respondeu com HTTP 200 e versão 2.1.3, conservando
+`localhost:5000` e os esquemas HTTP/HTTPS configurados pelo utilizador.
+
+Na primeira execução, 24 dos 25 casos SQL passaram. O caso de remoção legada
+enviava um token Clerk a uma rota que usa `@jwt_required()` de Flask-JWT e
+recebeu 422 antes de chegar à autorização. O teste foi corrigido para obter os
+tokens de Admin e da conta de controlo pelo login local. Verificou então o
+403 sem privilégios, remoção autorizada, repetição, preservação da linha e do
+histórico, bloqueio de JWT anteriores e novo login da conta activa. O contrato
+de autenticação da API não foi alterado para satisfazer o teste.
+
+Uma execução do cenário de volume produziu estas métricas:
+
+| Medida | Resultado |
+| --- | --- |
+| Eventos / utilizadores sintéticos | 20 000 / 200 |
+| SELECT no pedido HTTP de resumo | 3, incluindo a validação da conta |
+| Duração no cliente | 0,5394 s |
+| Pico de memória Python medido por tracemalloc | 0,914 MiB |
+| Custo estimado do plano capturado | 1,49474 |
+| Índice observado no plano | `PK_openldr_usage_events` |
+
+São observações deste ensaio, sem limiar de desempenho certificado. O plano
+capturado escolheu a chave primária; não prova o uso dos índices secundários
+para todas as distribuições de dados. Custos estimados não substituem medidas
+de CPU/leituras do servidor. A execução usa transacções revertidas e chaves
+Clerk locais, sem validar durabilidade entre workers, Clerk em produção ou o
+túnel de rede publicado. A suite completa e a inspecção final de limpeza são
+registadas no [fecho da etapa](update-plan-2026-11.md).
+
 ## Ordem de publicação e fecho
 
-1. Preparar o alvo descartável e executar o executor, resolver as falhas e
-   registar versão/compatibilidade, contagens e métricas reais. Concluir a suite.
-2. Actualizar o registo desta etapa com os resultados efectivos; promover a
-   candidata para 2.1.3 apenas depois de aprovada. Fazer o merge local para `izi`.
+1. Executar o executor no alvo descartável, resolver as falhas e registar
+   versão/compatibilidade, contagens e métricas reais; concluir a suite. Os
+   25 casos SQL desta etapa foram aprovados em 01/12/2026.
+2. Registar a suite completa e confirmar a limpeza da base; integrar a versão
+   2.1.3 localmente em `izi` apenas com os controlos aprovados.
 3. Em homologação, aplicar/verificar primeiro as migrações de
    [contas](../sql/auth/001_add_user_is_active.sql) e utilização; executar a
    [verificação de contas](../sql/auth/002_verify_user_is_active.sql).

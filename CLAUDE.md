@@ -394,9 +394,12 @@ Key query builder helpers used across all modules:
   and `python -m tools.validate_sqlserver_stage`. Require an explicit empty
   `OpenLDR_API_test_deactivation_*` database, SQL Server major 12 and compatibility
   120. Never discover/reuse application credentials. Skipped/deselected SQL
-  integration is not a passing stage; keep the branch isolated until executed.
+  integration is not a passing stage; keep each branch isolated until executed.
   The runner never substitutes SQLite. Migration DDL and synthetic data roll
   back in externally owned test transactions; do not call `create_all` as a migration.
+  All 25 native Stage 4 cases passed on 2026-12-01; see the runbook for evidence
+  and limitations. Legacy `/auth` account management uses local Flask-JWT tokens;
+  Clerk RS256 authentication belongs to reporting routes (or signed webhooks).
 
 ## Running Locally
 

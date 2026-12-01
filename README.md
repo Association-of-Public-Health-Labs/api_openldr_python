@@ -2,9 +2,10 @@
 
 A RESTful API for epidemiological and laboratory reporting, with endpoints for Tuberculosis (TB) GeneXpert, HIV Viral Load (VL), HIV EID, dictionary data, and user authentication.
 
-**Current code version: 2.1.3-rc.1 (candidate; Stage 4 SQL validation pending).**
-This candidate remains on the isolated branch until real SQL Server 2014 tests
-pass; see the [SQL validation runbook](docs/sqlserver-validation.md).
+**Current code version: 2.1.3.**
+Stage 4 passed all 25 native SQL Server 2014 integration cases on 1 December
+2026; see the [SQL validation runbook](docs/sqlserver-validation.md). Personal
+API acceptance and production deployment remain separate steps.
 The release number and highlights are displayed in
 Swagger at `/apidocs/` and in `info.version` at `/apispec_1.json`. See the
 [changelog](CHANGELOG.md) for changes and compatibility notes. Production rollout
@@ -614,7 +615,7 @@ access tokens. Operational lists/lookups hide inactive accounts; internal
 history lookups may explicitly include them without exposing a public bypass.
 
 The [deactivation and deployment guide](docs/user-deactivation.md) contains the
-file inventory, audit behaviour, tests, SQL Server validation still required,
+file inventory, audit behaviour, tests, SQL Server validation results,
 and the publication order. No production migration is executed automatically.
 
 ## Getting Started
@@ -750,7 +751,18 @@ python -m pytest -q
 python tests/test_hiv_endpoints.py
 ```
 
-The pytest suite excludes the standalone live script and uses mocks/SQLite; passing it does not verify SQL Server connectivity or production indicator values. Password login, Clerk coexistence and VL access across every registered reporting GET route can be checked with `python -m pytest tests/test_login.py tests/test_vl_role_route_access.py -q`. These checks use synthetic credentials, locally signed tokens and replaced report services. See [priority improvement stages](docs/priority-improvements.md) for the validation record and the separate read-only account check.
+Without the explicit disposable SQL test variables, pytest uses mocks/SQLite
+and skips native SQL integration; that run does not verify SQL Server
+connectivity. For real SQL Server 2014 certification, follow the
+[SQL validation runbook](docs/sqlserver-validation.md) and run
+`python -m tools.validate_sqlserver_stage` before the full suite. Stage 4
+validates synthetic accounts/events in a rolled-back transaction, independently
+of production indicator values. Password login, Clerk coexistence and VL access
+across every registered reporting GET route can be checked with
+`python -m pytest tests/test_login.py tests/test_vl_role_route_access.py -q`.
+These checks use synthetic credentials, locally signed tokens and replaced
+report services. See [priority improvement stages](docs/priority-improvements.md)
+for the earlier validation record and separate read-only account check.
 
 ## Troubleshooting
 

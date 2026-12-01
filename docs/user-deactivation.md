@@ -116,7 +116,7 @@ contas reais ou contactar Clerk/SMTP. Cobrem permissões, preservação da linha
 histórico, auditoria/rollback, idempotência, a conta activa de controlo, listas,
 estado ORM pré-carregado e a recusa de tokens anteriores mesmo com cache.
 
-| Verificação local | Resultado |
+| Verificação inicial da funcionalidade (antes da Etapa 4) | Resultado |
 | --- | --- |
 | Novos testes da funcionalidade | 46 aprovados |
 | Contratos/compatibilidade estática dos scripts SQL | 10 aprovados |
@@ -132,7 +132,10 @@ identidade inexistente foram adaptadas à preservação da linha e ao novo 401 d
 autenticação; uma conta activa sem privilégios continua a receber 403.
 
 Os testes de migração separam verificações estáticas de execução T-SQL real.
-**A execução em SQL Server de teste está pendente neste ambiente.** Sem as duas
+Na validação inicial, a execução em SQL Server estava pendente. Em **01/12/2026**,
+os 14 casos de migração e os 11 de integração da Etapa 4 passaram num SQL Server
+2014 real, compatibilidade 120, com base descartável e rollback dos dados
+sintéticos. Ver o [registo SQL](sqlserver-validation.md). Sem as duas
 variáveis abaixo, os 14 casos SQL são explicitamente ignorados; SQLite e a
 compilação MSSQL não comprovam DDL, reaplicação ou comportamento do driver real.
 
@@ -157,7 +160,8 @@ histórico com foreign key, default em falta e rejeição de schema/base incorre
 
 O [roteiro da Etapa 4](sqlserver-validation.md) acrescenta integração de contas,
 utilização e relatórios. O executor dessa etapa exige SQL Server 2014 real e
-não aceita casos SQL ignorados como aprovação; sem ligação explícita permanece pendente.
+não aceita casos SQL ignorados como aprovação; novas execuções exigem novamente
+a ligação explícita, uma base vazia e os mesmos controlos de destino.
 
 ## Ordem de publicação
 
