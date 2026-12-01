@@ -9,6 +9,10 @@ swagger_template = {
         "description": (
             "OpenLDR epidemiological and laboratory reporting API."
             f"\n\n## What's new in {API_VERSION}\n\n"
+            "- The usage/audit SQL migration verifies its target database and "
+            "existing columns, keys, defaults and indexes before deployment. "
+            "Incompatible structures require manual review. Reapplication "
+            "preserves existing events. See docs/sqlserver-validation.md.\n"
             "- With PERMISSIONS_ENFORCED=1, verified Clerk openldr claims govern "
             "dashboards (vl, eid, tb), patientData and admin independently of the "
             "stored role. The local account must exist and be active on every "
