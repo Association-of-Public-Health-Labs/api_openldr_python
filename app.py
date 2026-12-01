@@ -86,8 +86,12 @@ def _log_sql_startup_config():
         "pool_pre_ping": None if pool_disabled else True,
         "pool_recycle": None if pool_disabled else 1800,
         "pool_timeout": None if pool_disabled else 30,
-        "pool_size": None if pool_disabled else _get_env_int("SQLALCHEMY_POOL_SIZE", "5"),
-        "max_overflow": None if pool_disabled else _get_env_int("SQLALCHEMY_MAX_OVERFLOW", "10"),
+        "pool_size": (
+            None if pool_disabled else _get_env_int("SQLALCHEMY_POOL_SIZE", "5")
+        ),
+        "max_overflow": (
+            None if pool_disabled else _get_env_int("SQLALCHEMY_MAX_OVERFLOW", "10")
+        ),
         "query_timeout": _get_env_int("SQL_QUERY_TIMEOUT", "180"),
     }
     app.logger.info(
@@ -189,7 +193,8 @@ def root():
     """
     return redirect("/apidocs/")
 
+
 # Run the application if this script is executed directly
 if __name__ == "__main__":
-    # app.run(debug=True) # Run the application in debug mode
-    app.run() # Run the application in production mode
+    app.run(debug=True)  # Run the application in debug mode
+    # app.run() # Run the application in production mode
