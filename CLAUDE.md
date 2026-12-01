@@ -88,8 +88,10 @@ including linked worktrees: izi local, dev homologation, master/main/prod/produc
 production. OPENLDR_ENV overrides detection; SWAGGER_HOST/SWAGGER_SCHEMES override
 individual values. Unknown/detached/missing metadata uses izi; packaged services
 must set the intended profile. Restart after checkout changes. The
-[AD implementation plan](docs/ad-implementation-plan.md) awaits user-provided
-indicators before models, queries and public routes are implemented.
+[AD implementation plan](docs/ad-implementation-plan.md) now links the received
+indicator inventory, manual candidate SQL and the
+[backend endpoint proposal](docs/ad-endpoint-plan.md). Business definitions and
+clinical sources remain pending; the candidate queries are not executed by the API.
 AD packages remain placeholders and Clerk recognizes only vl/eid/tb; do not
 publish new AD/EPTS paths or broaden service permissions without an explicit
 access-policy change and approved source/indicator contract.

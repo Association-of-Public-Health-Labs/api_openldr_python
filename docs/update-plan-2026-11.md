@@ -701,3 +701,27 @@ Ficheiros desta entrega:
 
 Entrega local em `izi` depois dos controlos, preservando as branches `dev` e
 `master` para integração posterior conforme a validação/instrução do utilizador.
+
+## AD-01 — SQL candidato e proposta de endpoints — 01/12/2026
+
+Branch `feat/ad-sql-indicator-contracts`, base `izi` em `e226349`.
+Recebidas duas imagens, um URL Power BI repetido e DDL dos três ensaios.
+Consulta das páginas confirmou os cartões e o rótulo CD4 `<200`; glossário
+sem definições publicadas. O utilizador clarificou que o objectivo é backend/API.
+
+Entregues [inventário e dependências](ad-dashboard-indicators.md),
+[proposta HTTP](ad-endpoint-plan.md),
+[inventário SQL e métricas candidatas](../sql/ad/README.md) e testes nativos.
+O inventário contém a lista completa de 13 ficheiros desta entrega e a evidência.
+O plano sequencial começa agora por CD4, depois TB-LAM e CrAg/cascatas.
+
+Validação: 16 novos casos AD, 3 387 aprovados/1 skip EID na suite completa,
+41/41 SQL nativos em SQL Server 2014/compatibilidade 120. Base descartável vazia
+depois dos testes. Contrato 2.1.5 com 167 operações/caminhos sem alterações.
+Sem migração ou execução automática de SQL; sem rotas/permissões/modelos novos.
+
+Integração técnica local em `izi` após estes controlos. A aprovação das regras,
+mapas, população e referência continua pendente antes de publicar indicadores.
+Próximo trabalho: fechar contrato CD4, acesso AD-02 e dois endpoints CD4 com
+modelos/serviços/controladores/Swagger. Fontes clínicas EPTS ainda necessárias.
+`dev`/produção mantêm-se para integração pelo utilizador após validação.

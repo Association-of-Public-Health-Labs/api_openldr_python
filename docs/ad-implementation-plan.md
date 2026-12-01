@@ -1,15 +1,18 @@
 # Plano de implementação de doenças avançadas — AD
 
-Estado: **preparação concluída; aguarda os indicadores do utilizador**.
+Estado: **indicadores e três estruturas recebidos; preparação SQL e contratos
+HTTP candidatos para validação**.
 Base técnica: contrato da API 2.1.5, [guia de módulos](module-integration.md)
 e [roteiro de integração/publicação](release-checklist.md). Este plano não
-regista endpoints, não concede permissões e não define fórmulas clínicas.
+regista endpoints nem concede permissões. As regras clínicas pendentes estão
+no [inventário AD-01](ad-dashboard-indicators.md); a
+[proposta de endpoints](ad-endpoint-plan.md) define o trabalho backend seguinte.
 
 ## Objectivo e estado actual
 
 Implementar CrAg, TB-LAM e CD4 no [módulo AD](../hiv/ad/), com modelos,
-serviços, controladores e rotas correspondentes aos indicadores que serão
-partilhados. Entregar um conjunto pequeno de cada vez, validado e integrado
+serviços, controladores e rotas correspondentes aos indicadores recebidos em
+01/12/2026. Entregar um conjunto pequeno de cada vez, validado e integrado
 em `izi`, antes de começar o seguinte.
 
 Já existem:
@@ -21,8 +24,11 @@ Já existem:
 - [registo único de rotas](../utilities/route_registry.py) e
   [verificador de contrato](../tools/check_api_contract.py).
 
-Ainda faltam os indicadores, tabelas/colunas/fontes confirmadas, resultados
-de referência, filtros e decisões de acesso AD. O claim Clerk `ad` não é
+Foram recebidas as tabelas laboratoriais `CD4`, `TBLam`, `Cryptococcus` e as
+duas páginas de indicadores. Faltam confirmar fórmulas, códigos de resultados,
+chaves/datas, população e fontes clínicas EPTS. Existem
+[queries SQL candidatas](../sql/ad/README.md), ainda sem paridade oficial.
+Também faltam resultados de referência e decisões de acesso AD. O claim Clerk `ad` não é
 reconhecido actualmente. Um bind configurado ou um papel reservado não torna
 os dados nem os endpoints implementados.
 
@@ -51,18 +57,21 @@ Não enviar credenciais, nomes ou identificadores reais de pacientes.
 
 | Ordem | Branch proposta | Entrega | Critério de passagem |
 | --- | --- | --- | --- |
-| AD-01 | `docs/ad-indicator-contracts` | Inventário das fontes, contratos e prioridade do primeiro conjunto | Indicadores/regras/resultados aprovados pelo utilizador |
+| AD-01 | `feat/ad-sql-indicator-contracts` | Inventário recebido, queries SQL candidatas, dependências clínicas e proposta HTTP | Testes SQL aprovados; definições/paridade precisam da validação do utilizador antes de publicar indicadores |
 | AD-02 | `feat/ad-access-policy` | Política AD nos dois modos e preparação dos testes SQL | Sem ampliação implícita de acesso; casos positivos/negativos aprovados |
-| AD-03 | `feat/ad-crag-first-indicators` | Primeiro conjunto CrAg completo, do modelo ao Swagger | Paridade de resultados, consultas nativas e autorização HTTP aprovadas |
+| AD-03 | `feat/ad-cd4-first-indicators` | Dois primeiros agregados CD4, do modelo ao Swagger | Pedidos/resultados, unidades/regras, paridade e autorização HTTP aprovados |
 | AD-04 | `feat/ad-tblam-first-indicators` | Primeiro conjunto TB-LAM completo | Mesmos controlos, com fixtures e contrato próprios |
-| AD-05 | `feat/ad-cd4-first-indicators` | Primeiro conjunto CD4 completo | Unidades/regras e resultados de referência comprovados |
+| AD-05 | `feat/ad-crag-first-indicators` | Primeiro conjunto CrAg e cascatas com os ensaios anteriores | Amostras, ligação/elegibilidade e resultados de referência comprovados |
 
-A ordem CrAg/TB-LAM/CD4 pode mudar após receber os indicadores. Cada linha
+A ordem proposta é CD4 → TB-LAM → CrAg/cascatas, porque CD4 ancora os
+indicadores recebidos. Indicadores clínicos entram em conjuntos posteriores,
+dependentes das fontes EPTS, conforme a proposta HTTP. Cada linha
 começa no `izi` validado mais recente. Se um módulo tiver muitos indicadores,
 dividi-los em entregas adicionais, sem manter várias implementações pendentes.
 Não criar antecipadamente as branches seguintes ou publicar controladores vazios.
 
-AD-01 é documental e não altera a versão da API. Alterações compatíveis que
+AD-01 entrega documentação, SQL manual e testes, sem alterar a versão da API.
+Alterações compatíveis que
 publiquem novas operações usam MINOR; correcções compatíveis usam PATCH.
 A versão exacta será atribuída quando fechar o contrato da entrega.
 
@@ -101,7 +110,8 @@ consultar AD, ou que um dashboard AD conceda administração/pacientes por si s�
 | Testes | Comparar referência e acesso | Fixtures sintéticas, motor real e pedidos HTTP |
 
 Prefixos propostos: `/hiv/ad/crag/`, `/hiv/ad/tblam/`, `/hiv/ad/cd4/`.
-Os nomes finais dos endpoints só serão fechados depois de receber os indicadores.
+Os caminhos e filtros candidatos constam da [proposta HTTP](ad-endpoint-plan.md);
+as rotas só serão registadas após fechar regras, serviços e testes.
 Não reservar agora endpoints genéricos que executem SQL ou aceitem nomes de
 tabelas/colunas enviados pelo cliente.
 
@@ -147,10 +157,14 @@ e usa uma API que respeite `is_active`.
 
 ## Depois de AD
 
-Os reports EPTS entram numa fase separada, após validação dos conjuntos AD.
+Os restantes reports EPTS entram numa fase separada, após validação dos conjuntos AD.
 Usar o [inventário Metabase](module-integration.md): IDs/SQL/definições, filtros,
 motor, acesso e amostras agregadas. As regras EPTS não serão inferidas dos
 indicadores laboratoriais AD.
 
-O próximo passo é receber os indicadores, completar AD-01 e fechar o primeiro
-conjunto a implementar; não começar modelos/queries com campos ou fórmulas presumidos.
+Os indicadores clínicos AD recebidos precisam da fonte EPTS durante AD,
+conforme o [inventário](ad-dashboard-indicators.md); não esperar pela fase dos
+restantes reports para obter estas dependências.
+
+O próximo passo é validar os contratos CD4, os mapas/chaves/datas e a proposta
+HTTP; depois concluir AD-02 e implementar os dois primeiros endpoints CD4.

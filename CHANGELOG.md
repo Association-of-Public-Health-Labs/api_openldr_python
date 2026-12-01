@@ -1,5 +1,22 @@
 # Histórico de versões da OpenLDR API
 
+## Preparação AD-01 — sem alteração da API 2.1.5 — 01/12/2026
+
+- Recebidos os indicadores laboratoriais/clínicos de duas páginas Power BI e
+  o DDL de CD4, TBLam e Cryptococcus. Acrescentados
+  [inventário e dependências](docs/ad-dashboard-indicators.md) e
+  [proposta HTTP](docs/ad-endpoint-plan.md), começando pelos dois agregados CD4.
+- Dois [scripts SQL manuais](sql/ad/README.md): inventário sem identificadores
+  e métricas laboratoriais candidatas com parâmetros, mapas explícitos,
+  deduplicação, cascatas, meses, geografia e qualidade. São SQL Server 2014;
+  sem alterações persistentes, migração ou execução automática pela API.
+- Dezasseis testes SQL nativos novos com dados sintéticos. Regras de pessoas,
+  pedidos, elegibilidade, tratamentos e coortes ainda exigem validação; não
+  se afirma paridade DAX nem se infere informação clínica de exames isolados.
+
+Nenhuma rota/modelo/permissão nova publicada. A API continua com 167 operações
+e versão 2.1.5; o próximo MINOR acompanha os primeiros endpoints AD completos.
+
 ## 2.1.5 — Swagger por branch e plano de implementação AD — 01/12/2026
 
 - O Swagger selecciona host e ordem dos esquemas no arranque: `izi` usa

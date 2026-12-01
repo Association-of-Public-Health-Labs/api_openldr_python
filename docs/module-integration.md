@@ -7,13 +7,16 @@ pequena, validada e integrada de cada vez.
 
 O [plano específico AD](ad-implementation-plan.md) detalha a recepção dos
 indicadores, as branches sequenciais e a implementação por camadas antes de
-avançar para EPTS.
+avançar para os restantes reports EPTS. O
+[inventário recebido](ad-dashboard-indicators.md) e a
+[proposta HTTP](ad-endpoint-plan.md) orientam os endpoints AD; os indicadores
+clínicos de AD já precisam das fontes EPTS durante esta fase.
 
 ## Estado verificado
 
 | Área | Existe | Falta antes de publicar |
 | --- | --- | --- |
-| AD | [Estrutura](../hiv/ad/) de `crag`, `tblam`, `cd4`; bind `ad`/`DB_HIV_AD`; papel legado `ad` | Fontes, schemas, indicadores, controladores, rotas e capacidades Clerk |
+| AD | [Estrutura](../hiv/ad/) de `crag`, `tblam`, `cd4`; bind `ad`/`DB_HIV_AD`; papel legado `ad`; DDL e indicadores recebidos, [SQL candidato](../sql/ad/README.md) | Validar regras/códigos/fontes clínicas, modelos/controladores/rotas e capacidades Clerk |
 | EPTS | Reports actualmente no Metabase, segundo o utilizador | URL/IDs, consultas, filtros, motor/fonte, resultados de referência e política de acesso |
 
 Não foram recebidos IDs/SQL de reports EPTS nesta preparação. Não existe
