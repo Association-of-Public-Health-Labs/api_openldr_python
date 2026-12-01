@@ -1,6 +1,7 @@
 # Transição das contas e permissões Clerk
 
-Entrega 2.1.1, Etapa 2 do [plano](update-plan-2026-11.md). A Etapa 1 foi validada
+Regras introduzidas em 2.1.1, preservadas em 2.1.4, Etapa 2 do
+[plano](update-plan-2026-11.md). A Etapa 1 foi validada
 pelo utilizador em 24 de Novembro de 2026. A opção `PERMISSIONS_ENFORCED` continua
 desligada por omissão; esta entrega prepara a sua activação, sem modificar contas
 ou configurações reais. A [matriz de acesso](access-control.md) define os dois modos.
@@ -10,11 +11,12 @@ ou configurações reais. A [matriz de acesso](access-control.md) define os dois
 1. Preparar SQL Server 2014 descartável e credenciais de teste. Validar as
    migrações de [contas](../sql/auth/001_add_user_is_active.sql) e
    [utilização/auditoria](../tools/sql/2026-11-05-usage-tables.sql), incluindo
-   reaplicação. A Etapa 4 regista essa validação real, ainda pendente.
+   reaplicação. A Etapa 4 registou 25 casos SQL aprovados em 01/12/2026;
+   consultar o [guia SQL](sqlserver-validation.md) para repetir no alvo explícito.
 2. Aplicar e verificar as migrações no destino **antes da nova versão da API**.
    Não alterar `is_active=0` numa reaplicação. Esta etapa não acrescenta SQL.
 3. Publicar a versão mantendo o modo anterior, reiniciar os workers e confirmar
-   Swagger 2.1.1. As ferramentas usam a configuração do processo/INI; o Python
+   a versão candidata actual no Swagger. As ferramentas usam a configuração do processo/INI; o Python
    não carrega `.env` automaticamente. Confirmar que Clerk e SQL pertencem ao
    mesmo ambiente antes de executar o inventário.
 4. Simular e rever as atribuições abaixo. Aplicar metadados apenas após rever o

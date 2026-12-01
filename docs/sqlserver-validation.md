@@ -8,6 +8,11 @@ e a integração em `dev` continuam a cargo do utilizador, conforme o
 [plano](update-plan-2026-11.md). As configurações locais do utilizador foram
 preservadas: Swagger em localhost e modo debug na execução directa.
 
+A Etapa 5 voltou a executar a suite na versão **2.1.4**: **3 345 aprovados e
+1 ignorado**, com os mesmos **25 casos SQL reais aprovados** e base vazia no
+final. Os resultados dessa consolidação estão no [fecho da Etapa 5](update-plan-2026-11.md).
+As medições seguintes da Etapa 4 mantêm a sua versão/data de referência.
+
 ## Ambiente necessário
 
 Usar uma instância **SQL Server 2014**, major 12, e uma base **vazia e descartável**,

@@ -17,19 +17,12 @@ from flask_restful import Api
 from flasgger import Swagger  # type: ignore
 from flask_cors import CORS  # type: ignore
 from sqlalchemy.pool import NullPool
-from hiv.vl.routes import vl_routes
-from hiv.eid.routes import eid_routes
-from dict.routes import dict_routes
-from tb.gxpert.routes import tb_gxpert_routes
-from tb.cultura.routes import tb_cultura_routes
-from auth.routes import authentication_routes
-from suggestions.routes import suggestion_routes
-from usage.routes import usage_routes
 from db.database import db
 from configs import paths as database_config
 from configs.paths import *  # Import all constants from paths module
 from utilities.utils import *  # Import all utility functions
-from utilities.swagger import swagger_template
+from utilities.swagger import build_swagger_template
+from utilities.route_registry import register_api_routes
 from flask_jwt_extended import JWTManager  # type: ignore
 
 # Create a new Flask application instance
@@ -164,7 +157,7 @@ jwt = JWTManager(app)
 
 # Initialize Swagger UI with a custom template
 # Access swagger UI by endpoint http://localhost:5000/apidocs/#/
-swagger = Swagger(app, template=swagger_template)
+swagger = Swagger(app, template=build_swagger_template())
 
 _log_sql_startup_config()
 
@@ -172,14 +165,7 @@ _log_sql_startup_config()
 db.init_app(app)
 
 # Register routes for different modules
-dict_routes(api)
-authentication_routes(api)  # Import and register authentication routes
-vl_routes(api)
-eid_routes(api)
-tb_gxpert_routes(api)
-tb_cultura_routes(api)
-suggestion_routes(api)
-usage_routes(api)
+register_api_routes(api)
 
 
 # Define a route to redirect the root URL to the Swagger UI

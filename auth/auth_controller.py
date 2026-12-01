@@ -203,6 +203,8 @@ class user_controller(_RetirableResource):
                 description: Returns a list of active users in legacy mode.
             401:
                 description: Unauthorized
+            422:
+                description: Malformed or unsupported local API JWT in legacy mode.
             410:
                 description: Retired when PERMISSIONS_ENFORCED=1; manage users through Clerk.
             500:
@@ -237,6 +239,7 @@ class user_controller(_RetirableResource):
         ---
         tags:
             - Authentication
+        security: []
         parameters:
             - $ref: '#/parameters/UserLoginParameters'
         responses:
@@ -295,6 +298,8 @@ class user_controller(_RetirableResource):
                 description: Unauthorized
             403:
                 description: Forbidden
+            422:
+                description: Malformed or unsupported local API JWT in legacy mode.
             410:
                 description: Retired when PERMISSIONS_ENFORCED=1; manage users through Clerk.
             500:
@@ -356,6 +361,8 @@ class user_controller(_RetirableResource):
                 description: Forbidden
             404:
                 description: Target user does not exist.
+            422:
+                description: Malformed or unsupported local API JWT in legacy mode.
             410:
                 description: Retired when PERMISSIONS_ENFORCED=1; Clerk deletion events deactivate accounts.
             500:
@@ -472,6 +479,23 @@ class clerk_user_controller(Resource):
         ---
         tags:
             - Clerk/Webhook
+        security: []
+        parameters:
+            - name: svix-id
+              in: header
+              required: true
+              type: string
+              description: Signed webhook message identifier.
+            - name: svix-timestamp
+              in: header
+              required: true
+              type: string
+              description: Signed Unix timestamp; checked for freshness.
+            - name: svix-signature
+              in: header
+              required: true
+              type: string
+              description: Svix signature verified against the configured webhook secret.
         responses:
             200:
                 description: Returns a success message webhook is received.

@@ -2,7 +2,11 @@
 
 A RESTful API for epidemiological and laboratory reporting, with endpoints for Tuberculosis (TB) GeneXpert, HIV Viral Load (VL), HIV EID, dictionary data, and user authentication.
 
-**Current code version: 2.1.3.**
+**Current code version: 2.1.4.**
+The [public contract](docs/api-contract.md), [release checklist](docs/release-checklist.md)
+and [AD/EPTS integration guide](docs/module-integration.md) consolidate the
+current API and the requirements for the next domains. New modules share one
+route registry and can run `python -m tools.check_api_contract` before merging.
 Stage 4 passed all 25 native SQL Server 2014 integration cases on 1 December
 2026; see the [SQL validation runbook](docs/sqlserver-validation.md). Personal
 API acceptance and production deployment remain separate steps.
@@ -38,6 +42,9 @@ the new API version; see the [deployment guide](docs/user-deactivation.md).
 - [Testing](#testing)
 - [SQL Server 2014 integration and migration validation](docs/sqlserver-validation.md)
 - [Priority improvement stages](docs/priority-improvements.md)
+- [Public API contract](docs/api-contract.md)
+- [Integration and release checklist](docs/release-checklist.md)
+- [Next modules: AD and EPTS](docs/module-integration.md)
 - [Troubleshooting](#troubleshooting)
 - [Error Handling](#error-handling)
 
@@ -113,7 +120,9 @@ OpenLDR_API/
 
 ### Active Route Modules
 
-The API currently registers the following route modules in `app.py`:
+The application and tests register the following modules through the shared
+[route registry](utilities/route_registry.py). AD and EPTS are future modules,
+not published routes; see the [integration guide](docs/module-integration.md).
 
 | Module | Prefix | Route file |
 |--------|--------|------------|
@@ -664,6 +673,18 @@ and the publication order. No production migration is executed automatically.
 
 ## Deployment
 
+Follow the [release checklist](docs/release-checklist.md): validate in test,
+apply/verify account and usage migrations before the API, prepare accounts and
+claims, deploy and restart every worker, then check authorized/denied requests.
+Version 2.1.4 introduces no new SQL migration.
+
+Swagger supports process variables `SWAGGER_HOST` and `SWAGGER_SCHEMES`.
+For homologation use `dev.openldr.org.mz` / `https`; for production use
+`api.openldr.org.mz` / `https`. Hosts contain no URL scheme or path.
+Unset/empty values preserve the team's `localhost:5000` / `http,https` defaults.
+These settings and `PERMISSIONS_ENFORCED` are process-only; the application
+does not load them from the INI. See the [public contract](docs/api-contract.md).
+
 ### Production (Waitress + NSSM on Windows)
 
 ```bash
@@ -746,6 +767,9 @@ python -m pytest tests/test_database_config.py tests/tb/test_tb_cultura_api_modu
 
 # Full test suite
 python -m pytest -q
+
+# Full route/Swagger coverage, version and policy classification; no live SQL
+python -m tools.check_api_contract
 
 # Optional live integration checks (requires DB connectivity)
 python tests/test_hiv_endpoints.py

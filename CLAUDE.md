@@ -75,6 +75,18 @@ api_openldr_python/
 
 ## Module Pattern (MVC)
 
+The production app, pytest app and public contract checker share
+`utilities/route_registry.py`. Add new registrars there rather than maintaining
+separate application/test route lists. Run `python -m tools.check_api_contract`
+and HTTP permission tests before merging. The checker covers Swagger parity
+and policy classification, not runtime authorization or business correctness.
+See [the public contract](docs/api-contract.md),
+[release checklist](docs/release-checklist.md) and
+[AD/EPTS guide](docs/module-integration.md).
+AD packages remain placeholders and Clerk recognizes only vl/eid/tb; do not
+publish new AD/EPTS paths or broaden service permissions without an explicit
+access-policy change and approved source/indicator contract.
+
 All modules follow the same architecture. **Use TB GeneXpert (`tb/gxpert/`) as the reference implementation** when creating new modules.
 
 ### Layer Responsibilities

@@ -182,8 +182,8 @@ com/sem `patientData`. Confirmar serviços e o fluxo substituto de gestão antes
 de activar a opção que retira os endpoints antigos. A migração operacional
 Clerk segue agora o [roteiro de transição de contas](permissions-rollout.md),
 incluindo simulação, preservação de restrições, verificação de claims e gestão
-substituta. A validação SQL Server continua na Etapa 4 do
-[plano de actualização](update-plan-2026-11.md).
+substituta. Os 25 casos SQL Server da Etapa 4 foram aprovados em 01/12/2026;
+os resultados e limites estão no [guia SQL](sqlserver-validation.md).
 
 Novos controladores de relatórios e dicionários devem usar
 `run_reporting_endpoint`, que concentra autorização, parsing e respostas de erro.
@@ -197,8 +197,9 @@ das respostas; a política seleccionada é sempre verificada antes de um HIT.
 A [protecção dos logs de pacientes](patient-log-privacy.md) conserva os dados
 das respostas Admin, evitando copiá-los para stdout ou diagnósticos de erro.
 
-O fluxo geral de branches continua `branch isolada -> testes -> izi`; a integração
-e a validação pessoal em `dev` pertencem ao utilizador. A revisão do login na
-etapa 3 foi feita directamente em `izi`, com commit manual, por pedido do
-utilizador. A etapa 4 retoma a branch isolada. Os resultados e limites constam do
-[registo de melhorias](priority-improvements.md).
+O fluxo geral continua `branch isolada -> testes -> izi`; a validação pessoal
+e a integração em `dev` seguem a instrução do utilizador. O
+[contrato público](api-contract.md) reúne os mecanismos e estados HTTP e o
+[roteiro de publicação](release-checklist.md) define os controlos de cada entrega.
+Para AD/EPTS, seguir a [integração de módulos](module-integration.md), sem
+conceder capacidades ou publicar rotas antes de fechar a sua política.

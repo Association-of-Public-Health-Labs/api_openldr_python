@@ -55,6 +55,8 @@ class RecordPageView(Resource):
             description: Invalid or missing token.
           403:
             description: The user cannot open that dashboard.
+          500:
+            description: Account validation failed. Event storage failures still return 204.
         """
         user_id, error = authenticate_request()
         if error is not None:
@@ -156,6 +158,8 @@ class UsageSummary(Resource):
             description: Invalid or missing token.
           403:
             description: The token does not carry the admin claim, or is a service token.
+          500:
+            description: An error occurred. Internal SQL and error details are not returned.
         """
         return _admin_report(reports.summary)
 
@@ -196,6 +200,8 @@ class UsageActiveUsersByMonth(Resource):
             description: Invalid or missing token.
           403:
             description: The token does not carry the admin claim, or is a service token.
+          500:
+            description: An error occurred. Internal SQL and error details are not returned.
         """
         return _admin_report(reports.active_users_by_month, dashboard_filter=False)
 
@@ -236,6 +242,8 @@ class UsageByDashboard(Resource):
             description: Invalid or missing token.
           403:
             description: The token does not carry the admin claim, or is a service token.
+          500:
+            description: An error occurred. Internal SQL and error details are not returned.
         """
         return _admin_report(reports.by_dashboard, dashboard_filter=False)
 
@@ -292,6 +300,8 @@ class UsageTopUsers(Resource):
             description: Invalid or missing token.
           403:
             description: The token does not carry the admin claim, or is a service token.
+          500:
+            description: An error occurred. Internal SQL and error details are not returned.
         """
         return _admin_report(reports.top_users, limit_default=10)
 
@@ -343,6 +353,8 @@ class UsageTopPages(Resource):
             description: Invalid or missing token.
           403:
             description: The token does not carry the admin claim, or is a service token.
+          500:
+            description: An error occurred. Internal SQL and error details are not returned.
         """
         return _admin_report(reports.top_pages, limit_default=5)
 
@@ -389,6 +401,8 @@ class UsagePatientAccess(Resource):
             description: Invalid or missing token.
           403:
             description: The token does not carry the admin claim, or is a service token.
+          500:
+            description: An error occurred. Internal SQL and error details are not returned.
         """
         return _admin_report(reports.patient_access)
 
@@ -428,6 +442,8 @@ class RecordAdminAudit(Resource):
             description: Invalid or missing token.
           403:
             description: The token does not carry the admin claim, or is a service token.
+          500:
+            description: Audit was not persisted. The operation fails with a generic error.
         """
         actor, error = authenticate_request()
         if error is not None:
