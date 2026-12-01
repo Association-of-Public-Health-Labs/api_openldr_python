@@ -3,6 +3,17 @@
 Base fornecida: `HivAdvancedDisease`, schema `dbo`, tabelas `CD4`, `TBLam` e
 `Cryptococcus`. Alvo: **SQL Server 2014, compatibilidade 120**.
 
+**Actualização de 01/12/2026:** o utilizador confirmou `CD4FinalResult` como
+resultado final. Nos endpoints CD4 da API 3.0.0 usa-se exclusivamente essa
+coluna, sem fallback. Registos usam `RegisteredDateTime`; resultados usam
+`AnalysisDateTime` ou explicitamente `AuthorisedDateTime`. Estes scripts AD-01
+continuam candidatos manuais para cascatas, com uma data configurável comum;
+não reproduzem o contrato HTTP corrigido nem são executados pela API. Para
+exploração de CD4 seleccionar `@CD4Column = 'CD4FinalResult'`; não interpretar
+uma população seleccionada por outra data como contagem de registos.
+Ver [contrato CD4 actual](../../docs/cd4-api.md). Não usar estes candidatos
+como reconciliação directa dos novos indicadores sem adaptar as populações.
+
 1. Executar manualmente [00_profile_sources.sql](00_profile_sources.sql) para
    verificar schema, cobertura de chaves/datas, repetidos, campos numéricos e
    códigos de resultados/amostras. Não altera tabelas nem devolve identificadores.

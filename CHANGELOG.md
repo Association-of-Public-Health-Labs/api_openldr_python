@@ -1,5 +1,34 @@
 # Histórico de versões da OpenLDR API
 
+## 3.0.0 — correcção do contrato CD4 — 01/12/2026
+
+- Após revisão do utilizador, os dois agregados CD4 devolvem listas com
+  `requesting_facility`, província por defeito e desagregação distrito/US,
+  reutilizando parser e parâmetros Swagger comuns. A unidade é filtrada pelo
+  nome, como VL/EID. Retirado o envelope inicial `data/totals/meta`.
+- Resultado final confirmado: **CD4FinalResult**, sem fallback para CD4Count ou
+  PoCCD4Count. Registos usam RegisteredDateTime; testes usam AnalysisDateTime
+  ou explicitamente AuthorisedDateTime. As populações são independentes;
+  disponibilidade usa testados como denominador, CD4 baixo usa disponíveis.
+- Modelo Core completo com as 108 colunas do DDL, tipos/comprimentos correctos,
+  sem inventar PK ou criar/alterar a fonte. Datas opcionais com janela comum de
+  12 meses, limite 367 dias inclusivos para acomodar anos bissextos.
+- Novo GET `/hiv/ad/cd4/patients/by_facility/`: última pessoa no recorte,
+  resultado final, campos clínicos seleccionados, paginação SQL até 500,
+  permissões e auditoria comuns. AD + patientData no modo Clerk; Admin legado.
+  Serviços recusados e conta activa verificada antes de toda consulta/cache.
+- Swagger, README, contrato CD4, planos e guias de publicação actualizados.
+  Scripts AD-01 continuam candidatos manuais de cascata: a data única desses
+  scripts não reproduz as novas populações independentes do contrato HTTP.
+- Validação final: **3 571 aprovados, um skip EID anterior; 58/58 casos SQL
+  nativos aprovados**. Contrato: **170 operações**, sem problemas. Base de
+  teste inspeccionada vazia após rollback. Evidência e lista dos 24 ficheiros
+  no [guia CD4](docs/cd4-api.md).
+
+**MAJOR:** quebra explícita do contrato CD4 inicial de 2.2.0; adaptar os
+consumidores CD4 antes de publicar. Contratos VL/EID/TB preservados. Sem
+migração nova; as migrações anteriores de contas/utilização precedem a API.
+
 ## 2.2.0 — primeiros endpoints CD4 — 01/12/2026
 
 - Dois GET: `/hiv/ad/cd4/summary/indicators/` e

@@ -92,7 +92,14 @@ must set the intended profile. Restart after checkout changes. The
 indicator inventory, manual candidate SQL and the
 [backend endpoint proposal](docs/ad-endpoint-plan.md). Business definitions and
 clinical sources remain pending; the candidate queries are not executed by the API.
-CD4 v1 publishes two aggregate routes, period/monthly; TB-LAM/CrAg remain placeholders.
+API 3.0.0 corrects the two CD4 aggregates and adds patients/by_facility/.
+Aggregates return the existing flat list with requesting_facility (province default);
+disaggregation descends to district/facility, health_facility is a name. RegisteredDateTime
+counts registrations; AnalysisDateTime (or explicit AuthorisedDateTime) counts tested people.
+CD4FinalResult alone supplies results; no CD4Count fallback. Patient rows require AD plus
+patientData under Clerk enforcement, Admin in legacy mode; successful access is audited.
+The complete 108-column Core mapping does not automatically expose all source fields.
+TB-LAM/CrAg remain placeholders.
 See [CD4 contract](docs/cd4-api.md). The dbo.CD4 Core projection declares no
 synthetic primary key and is outside db.create_all; services use the ad bind.
 Clerk recognizes vl/eid/tb/ad. AD requires an

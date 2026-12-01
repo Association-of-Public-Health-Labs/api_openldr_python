@@ -29,11 +29,18 @@ _BASE_SWAGGER_TEMPLATE = {
         "description": (
             "OpenLDR epidemiological and laboratory reporting API."
             f"\n\n## What's new in {API_VERSION}\n\n"
-            "- Two aggregate CD4 endpoints are available under /hiv/ad/cd4/summary/: "
-            "indicators/ and indicators_by_month/. CD4 v1 uses laboratory registrations, "
-            "latest rows per person, numeric absolute results and <200 cells. "
-            "Required inclusive dates (up to 366 days), requesting geography and "
-            "age filters; no patient identifiers. Clerk requires explicit ad.\n"
+            "- Breaking CD4 correction: indicators/ and indicators_by_month/ under "
+            "/hiv/ad/cd4/summary/ now return aggregate arrays, province by default, "
+            "with the common requesting_facility contract and facility names. "
+            "disaggregation descends to district/facility. CD4FinalResult alone supplies "
+            "results; registrations use RegisteredDateTime, tests use AnalysisDateTime "
+            "or explicitly AuthorisedDateTime. Availability is available/tested; low is "
+            "<200/available. Dates default to the common last 12 months, up to 367 "
+            "inclusive days. Consumers of the initial CD4 envelope must adapt.\n"
+            "- New /hiv/ad/cd4/patients/by_facility/ provides paginated clinical rows "
+            "with AD plus patientData under Clerk enforcement, Admin in legacy mode. "
+            "Never cached; successful access audited without patient fields. The full "
+            "108-column source mapping does not expose all fields automatically.\n"
             "- AD access preparation: the Clerk dashboard ad is explicit and "
             "independent of patientData/admin. Services retain vl/eid/tb only, "
             "and the initial permission migration does not grant ad. Usage "
@@ -907,7 +914,7 @@ _BASE_SWAGGER_TEMPLATE = {
 
 _BASE_SWAGGER_TEMPLATE["parameters"].update(AD_PARAMETERS)
 _BASE_SWAGGER_TEMPLATE["definitions"].update(AD_DEFINITIONS)
-_BASE_SWAGGER_TEMPLATE["tags"].append({"name": "HIV Advanced Disease/CD4", "description": "Aggregate CD4 v1 laboratory indicators."})
+_BASE_SWAGGER_TEMPLATE["tags"].append({"name": "HIV Advanced Disease/CD4", "description": "CD4 geographic aggregates and authorized patient drill-down."})
 
 
 def _current_git_branch(project_root=None):

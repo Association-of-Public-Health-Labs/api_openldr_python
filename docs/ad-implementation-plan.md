@@ -1,10 +1,11 @@
 # Plano de implementação de doenças avançadas — AD
 
-Estado: **AD-03 implementada: dois endpoints CD4 com regras iniciais aprovadas;
+Estado: **AD-03 corrigida: dois agregados CD4 e drill-down protegido;
 aguarda aceitação do utilizador antes de TB-LAM**.
-Base técnica: contrato da API 2.2.0, [guia de módulos](module-integration.md)
+Base técnica: contrato da API 3.0.0, [guia de módulos](module-integration.md)
 e [roteiro de integração/publicação](release-checklist.md). O
-[contrato CD4 v1](cd4-api.md) descreve a primeira entrega. As regras clínicas pendentes estão
+[contrato CD4 corrigido](cd4-api.md) substitui a primeira entrega: resultado
+CD4FinalResult, datas de registo/teste separadas e estruturas comuns. As regras clínicas pendentes estão
 no [inventário AD-01](ad-dashboard-indicators.md); a
 [proposta de endpoints](ad-endpoint-plan.md) define o trabalho backend seguinte.
 
@@ -19,7 +20,7 @@ Já existem:
 
 - [CrAg](../hiv/ad/crag/), [TB-LAM](../hiv/ad/tblam/) e
   [CD4](../hiv/ad/cd4/); CD4 já tem projecção de dados, serviços, controladores
-  e duas rotas; CrAg/TB-LAM mantêm pacotes vazios;
+  e três rotas; CrAg/TB-LAM mantêm pacotes vazios;
 - bind SQLAlchemy `ad`, configurado por `DB_HIV_AD`, e papel legado `ad`;
 - pipeline autenticada, controlo de pacientes, cache, auditoria e testes comuns;
 - [registo único de rotas](../utilities/route_registry.py) e
@@ -31,7 +32,7 @@ chaves/datas, população e fontes clínicas EPTS. Existem
 [queries SQL candidatas](../sql/ad/README.md), ainda sem paridade oficial.
 O utilizador aprovou as regras iniciais CD4 em 01/12/2026, para uma primeira
 versão que poderá ser ampliada. A política Clerk já reconhece `ad` explícito
-desde AD-02; campos/datas/chave e limites CD4 já constam do contrato v1.
+desde AD-02; campos/datas/chave e limites CD4 já constam do contrato corrigido.
 Um bind configurado ou um papel reservado não torna
 os dados nem os endpoints implementados.
 
@@ -63,6 +64,7 @@ Não enviar credenciais, nomes ou identificadores reais de pacientes.
 | AD-01 | `feat/ad-sql-indicator-contracts` | Inventário recebido, queries SQL candidatas, dependências clínicas e proposta HTTP | Testes SQL aprovados; definições/paridade precisam da validação do utilizador antes de publicar indicadores |
 | AD-02 | `feat/ad-access-policy` | Política AD nos dois modos e preparação dos testes SQL | Sem ampliação implícita de acesso; casos positivos/negativos aprovados |
 | AD-03 | `feat/ad-cd4-first-indicators` | Dois primeiros agregados CD4, do modelo ao Swagger | Pedidos/resultados, unidades/regras, paridade e autorização HTTP aprovados |
+| AD-03 correcção | `fix/cd4-contract-drilldown-dates` | Estruturas comuns, modelo completo, CD4FinalResult, datas próprias e pacientes protegidos; API 3.0.0 | Testes e contrato verificados antes de merge em izi; aceitação pessoal antes de dev/TB-LAM |
 | AD-04 | `feat/ad-tblam-first-indicators` | Primeiro conjunto TB-LAM completo | Mesmos controlos, com fixtures e contrato próprios |
 | AD-05 | `feat/ad-crag-first-indicators` | Primeiro conjunto CrAg e cascatas com os ensaios anteriores | Amostras, ligação/elegibilidade e resultados de referência comprovados |
 

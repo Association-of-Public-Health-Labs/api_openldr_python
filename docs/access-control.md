@@ -22,7 +22,7 @@ O JWT de sessão Clerk verificado deve conter, por exemplo:
 
 Os quatro identificadores reconhecidos são `vl`, `eid`, `tb` e `ad`; `tb`
 abrange GX e cultura, e `ad` abrange CD4, TB-LAM e CrAg. A capacidade AD foi
-preparada na versão 2.1.6; a versão 2.2.0 publica os dois agregados CD4.
+preparada na versão 2.1.6; a versão 3.0.0 corrige os agregados CD4 e publica pacientes protegidos.
 As restantes rotas clínicas AD ainda não estão publicadas.
 Valores desconhecidos não concedem acesso. `patientData` e `admin`
 exigem o booleano JSON `true`, não strings ou números. Cada capacidade é
@@ -77,14 +77,14 @@ Esta secção aplica-se quando `PERMISSIONS_ENFORCED` está desligado.
 | `dpi` | Diagnóstico infantil precoce: `/hiv/eid/*` | Não |
 | `tb_gx` | GeneXpert: `/tb/gx/*` | Não |
 | `tb_cl` | Cultura: `/tb/cultura/*` | Não |
-| `ad` | Doenças avançadas: `/hiv/ad/*`; CD4 v1 publicado, demais módulos futuros | Não |
+| `ad` | Doenças avançadas: `/hiv/ad/*`; CD4 corrigido publicado, demais módulos futuros | Não |
 | `global` | Todas as subdivisões de relatórios | Não |
 | `Admin` | Todas as subdivisões, incluindo os acessos privilegiados existentes | Sim |
 | `user` | Sem subdivisão atribuída | Não |
 
 O nome do papel DPI é `dpi`; as rotas existentes continuam em `/hiv/eid/`.
 Os nomes `tb_gx` e `tb_cl` também não alteram os URLs já usados pelas dashboards.
-O CD4 v1 já tem dois agregados; reservar o namespace não publica automaticamente
+O CD4 tem dois agregados e um drill-down de pacientes; reservar o namespace não publica automaticamente
 outros endpoints CrAg/TB-LAM ou dados individuais.
 
 ## Limites dos papéis de leitura

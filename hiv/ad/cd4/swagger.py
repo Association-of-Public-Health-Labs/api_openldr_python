@@ -1,36 +1,41 @@
-"""Swagger 2 contracts for the implemented CD4 aggregates."""
+﻿"""CD4-specific schemas; common geography and date parameters are reused."""
 AD_PARAMETERS = {
-    "AdProvince": {"name": "province", "in": "query", "type": "array", "items": {"type": "string"},
-                   "collectionFormat": "multi", "description": "Exact requesting province name(s), as recorded in AD."},
-    "AdDistrict": {"name": "district", "in": "query", "type": "array", "items": {"type": "string"},
-                   "collectionFormat": "multi", "description": "Exact requesting district name(s), as recorded in AD."},
-    "AdIntervalDates": {"name": "interval_dates", "in": "query", "required": True,
-                        "type": "array", "items": {"type": "string", "format": "date"},
-                        "collectionFormat": "csv", "minItems": 2, "maxItems": 2,
-                        "description": "Two inclusive ISO dates; 1..366 days. Example 2026-10-01,2026-10-31."},
-    "AdHealthFacility": {"name": "health_facility", "in": "query", "type": "string",
-                         "description": "Exact requesting facility code, not facility name."},
-    "AdFacilityType": {"name": "facility_type", "in": "query", "type": "string", "default": "province",
-                       "enum": ["province", "district", "health_facility"],
-                       "description": "Geographic grouping level when disaggregation=true."},
-    "AdDisaggregation": {"name": "disaggregation", "in": "query", "type": "boolean", "default": False},
     "AdAgeGroup": {"name": "age_group", "in": "query", "type": "string", "enum": ["lt15", "ge15"],
-                   "description": "AgeInYears. Unknown/negative ages excluded only when an age filter is selected."},
+                   "description": "AgeInYears. Unknown/negative ages excluded only with this filter."},
+    "AdTestDateBasis": {"name": "test_date_basis", "in": "query", "type": "string",
+                        "enum": ["analysis", "authorised"], "default": "analysis",
+                        "description": "Test window on AnalysisDateTime or AuthorisedDateTime. Registrations always use RegisteredDateTime. No date fallback."},
+    "AdPatientDateBasis": {"name": "date_basis", "in": "query", "type": "string",
+                           "enum": ["registration", "analysis", "authorised"], "default": "registration",
+                           "description": "Patient date window matching the selected registration/test indicator."},
+    "AdResultType": {"name": "result_type", "in": "query", "type": "string",
+                     "enum": ["available", "low", "missing", "unparsed", "negative", "rejected"],
+                     "description": "CD4FinalResult class, applied after latest person selection. Low: numeric >=0 and <200, without rejection."},
 }
-_COUNTS = ("registered_patients", "result_available_patients", "low_cd4_patients",
+_COUNTS = ("registered_patients", "tested_patients", "result_available_patients", "low_cd4_patients",
            "missing_result_patients", "unparsed_result_patients", "negative_result_patients",
            "rejected_result_patients", "unknown_age_patients")
-_METRIC_PROPERTIES = {name: {"type": "integer", "format": "int64", "minimum": 0} for name in _COUNTS}
-_METRIC_PROPERTIES.update({name: {"type": "number", "x-nullable": True, "minimum": 0, "maximum": 100}
-                           for name in ("result_available_percent", "low_cd4_percent")})
+_METRICS = {name: {"type": "integer", "format": "int64", "minimum": 0} for name in _COUNTS}
+_METRICS.update({name: {"type": "number", "x-nullable": True, "minimum": 0, "maximum": 100}
+                 for name in ("result_available_percent", "low_cd4_percent")})
+_PATIENT = {name: {"type": "string", "x-nullable": True} for name in (
+    "request_id", "name", "first_name", "last_name", "sex", "requesting_province", "requesting_district",
+    "requesting_facility", "requesting_facility_code", "testing_facility", "result", "cd4_count",
+    "cd4_percentage", "poc_cd4_count", "poc_cd4_percentage", "cd3_count", "cd3_percentage", "remarks",
+    "poc_remarks", "rejection_code", "rejection_reason")}
+_PATIENT.update({name: {"type": "integer", "x-nullable": True} for name in ("age_in_years", "age_in_days")})
+_PATIENT.update({name: {"type": "string", "format": "date-time", "x-nullable": True} for name in (
+    "date_of_birth", "specimen_date", "received_date", "registered_date", "analysis_date", "authorised_date")})
 AD_DEFINITIONS = {
-    "AdCd4Metrics": {"type": "object", "properties": _METRIC_PROPERTIES, "required": list(_COUNTS)},
-    "AdCd4Row": {"type": "object", "properties": {**_METRIC_PROPERTIES,
+    "AdCd4Row": {"type": "object", "properties": {**_METRICS,
         "year": {"type": "integer"}, "month": {"type": "integer", "minimum": 1, "maximum": 12},
-        **{name: {"type": "string", "x-nullable": True} for name in ("province", "district", "health_facility")}}},
-    "AdCd4Summary": {"type": "object", "required": ["data", "totals", "meta"], "properties": {
-        "data": {"type": "array", "items": {"$ref": "#/definitions/AdCd4Row"}},
-        "totals": {"$ref": "#/definitions/AdCd4Metrics"},
-        "meta": {"type": "object", "description": "Definition ad-cd4-v1, inclusive dates, filters and quality counts."},
-    }},
+        **{name: {"type": "string", "x-nullable": True} for name in
+           ("requesting_facility", "province", "district", "health_facility")},
+        "start_date": {"type": "string", "format": "date"}, "end_date": {"type": "string", "format": "date"}}},
+    "AdCd4Summary": {"type": "array", "items": {"$ref": "#/definitions/AdCd4Row"}},
+    "AdCd4Patient": {"type": "object", "properties": _PATIENT},
+    "AdCd4Patients": {"type": "object", "required": ["status", "page", "per_page", "total_count", "total_pages", "data"],
+        "properties": {"status": {"type": "string", "enum": ["success"]},
+                       **{name: {"type": "integer"} for name in ("page", "per_page", "total_count", "total_pages")},
+                       "data": {"type": "array", "items": {"$ref": "#/definitions/AdCd4Patient"}}}},
 }

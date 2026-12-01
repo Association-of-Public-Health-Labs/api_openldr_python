@@ -782,6 +782,8 @@ O [contrato CD4 v1](cd4-api.md) documenta fonte, métricas, pedidos, respostas,
 filtros, publicação e limites da primeira entrega.
 
 Usa `dbo.CD4`, bind `ad`, `RegisteredDateTime`, `EncryptedPatientID`, `CD4Count`.
+**Registo histórico:** este contrato inicial foi substituído pela correcção
+CD4 3.0.0 documentada na secção seguinte; não usar CD4Count como resultado final.
 Última linha por pessoa, numérico ≥0 sem rejeição, baixo <200; séries mensais
 independentes dos distincts do período. Conta registos laboratoriais, sem
 presumir população de pedidos EPTS. Projecção Core sem PK inventada; sem
@@ -821,3 +823,37 @@ O utilizador valida esta primeira versão antes de iniciar TB-LAM ou integrar
 manualmente em `dev`. Não há migração nova; configurar/verificar bind AD antes
 de publicar a API. Worktrees concluídas são removidas só depois de integradas
 e limpas, conservando branches/histórico e configurações locais.
+
+## AD-03 — correcção após revisão do CD4 — 01/12/2026
+
+Branch isolada `fix/cd4-contract-drilldown-dates`, criada a partir de `izi`
+870e8d4. API **3.0.0**: a alteração das respostas e dos filtros CD4 é uma quebra
+explícita do contrato inicial. Os outros módulos mantêm os seus contratos.
+
+- Resultado final confirmado pelo utilizador: **CD4FinalResult**, sem fallback.
+- Registos por RegisteredDateTime; testes por AnalysisDateTime ou explicitamente
+  AuthorisedDateTime. Disponibilidade usa testados, CD4 baixo usa disponíveis.
+- Listas por província por defeito, `requesting_facility`, filtros pelo nome de
+  distrito/US e desagregação para o nível seguinte; parser/Swagger comuns.
+- Mapeamento completo das 108 colunas, sem PK presumida ou criação da fonte.
+- Pacientes por unidade com paginação, autorização e auditoria comuns.
+  Clerk: AD + patientData; legado: Admin. Serviços recusados, JWT de conta
+  inactiva recusado mesmo com cache activado.
+- README, Swagger, contrato, planos e publicação actualizados; SQL AD-01
+  mantém-se candidato manual, com diferenças para o HTTP documentadas.
+
+Validação final: **3 571 aprovados, um skip EID anterior**, 81,58 segundos.
+**58/58 casos SQL nativos** aprovados no alvo explicitamente descartável,
+SQL Server major 12/compatibilidade 120. O novo teste de ano bissexto teve uma
+fixture de datas corrigida antes desta execução final. Contrato/Swagger após
+actualização dos destaques: **100 testes dirigidos aprovados**. Verificador:
+**3.0.0, 170 operações/170 caminhos, sem problemas**. Inspecção posterior
+confirmou zero tabelas de utilizador no alvo SQL; dados/DDL revertidos.
+Credenciais não foram incluídas nas alterações. Não se contactou a base
+clínica real nem se alterou o ficheiro de ambiente ou permissões reais.
+
+Integração local em `izi` depois destes controlos; `dev` permanece para merge
+pessoal do utilizador após aceitação. Sem push/deploy, migração nova ou AD-04
+antecipada. Reiniciar a API e seguir o [contrato CD4](cd4-api.md) para a
+validação funcional antes de TB-LAM. Paridade com Power BI e desempenho com
+volume real continuam dependentes de validação específica.
