@@ -180,9 +180,16 @@ def test_sqlserver_auth_deactivation_jwts_history_and_control(sqlserver_api, enf
             assert client.delete("/auth/delete", headers=clerk_headers("sql-admin", admin=True),
                                  json={"user_id": "sql-target"}).status_code == 410
         else:
-            assert client.delete("/auth/delete", headers=clerk_headers("sql-control"),
+            # Legacy account management uses Flask-JWT local login tokens;
+            # Clerk RS256 tokens authenticate the separate reporting pipeline.
+            control_login = client.post("/auth/login", json={"username": "sql-control", "password": PASSWORD})
+            admin_login = client.post("/auth/login", json={"username": "sql-admin", "password": PASSWORD})
+            assert control_login.status_code == admin_login.status_code == 200
+            control_headers = {"Authorization": "Bearer " + control_login.get_json()["token"]}
+            admin_headers = {"Authorization": "Bearer " + admin_login.get_json()["token"]}
+            assert client.delete("/auth/delete", headers=control_headers,
                                  json={"user_id": "sql-target"}).status_code == 403
-            remove = lambda: client.delete("/auth/delete", headers=clerk_headers("sql-admin", admin=True),
+            remove = lambda: client.delete("/auth/delete", headers=admin_headers,
                                            json={"user_id": "sql-target"})
         first = remove()
         assert first.status_code == 200, first.data
@@ -195,6 +202,12 @@ def test_sqlserver_auth_deactivation_jwts_history_and_control(sqlserver_api, enf
             assert client.get(REPORT, headers=api_headers).status_code == 401
         assert client.post("/auth/login", json={"username": "sql-target", "password": PASSWORD}).status_code == 401
         assert client.get(REPORT, headers=clerk_headers("sql-control")).status_code == 200
+        if not enforced:
+            control_login = client.post("/auth/login", json={"username": "sql-control", "password": PASSWORD})
+            assert control_login.status_code == 200
+            assert client.get(REPORT, headers={
+                "Authorization": "Bearer " + control_login.get_json()["token"],
+            }).status_code == 200
         db.session.expire_all()
         assert db.session.get(User, "sql-target").updated_at == first_timestamp
         assert User.query.filter_by(user_id="sql-target").count() == 1
