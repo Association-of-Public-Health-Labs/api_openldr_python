@@ -938,3 +938,31 @@ Integração local em izi após verificações; dev reservado à integração pe
 do utilizador depois da aceitação. Sem push/deploy. Reiniciar a API e seguir o
 [guia VL](vl-test-dimensions.md) para validar os seis relatórios, incluindo os
 casos SAT, vazios, outros, aliases e limites do último dia.
+
+### CD4 — motivos de rejeição por famílias (API 5.0.0)
+
+Branch isolada `feat/cd4-rejection-groups`, base izi `5a4da75`. Agrupamento
+partilhado em laboratories/facilities, sem novos requests ou rotas. Mantém
+RegisteredDateTime, geografia, permissões e contagens de linhas. Os campos
+antigos passam a valores representativos; novos `rejection_group` e
+`source_reasons` permitem adaptar o consumidor e reconciliar os pares originais.
+É uma alteração MAJOR limitada a esses dois relatórios. Pacientes conservam
+os motivos originais. Swagger, README, contrato e checklist actualizados.
+
+Consulta só de leitura da fonte CD4 encontrou 51 pares, dois vazios/NULL.
+Expressão final executada em leitura: 49 pares informados, 18 famílias,
+conservação de contagens. Grupos solicitados e equivalências adicionais
+explícitas, sem correspondência fuzzy. Valores opacos ficam em other com
+detalhe; ausência de motivo não se converte numa rejeição.
+
+Validação dirigida: **100 aprovados**, incluindo **55 casos SQL nativos**.
+Os testes cobrem aliases, descrição sem código, acentos/espaços, conflitos,
+desconhecidos, reconciliação, NULL/vazios, intervalos de registo independentes,
+fim inclusivo, locais zero, filtros/drill-down, conta desactivada e permissões.
+Escritas apenas no alvo descartável explícito, major 12/compatibilidade 120,
+com rollback. Sem migração nova, push ou deploy; integração em izi após revisão,
+dev pelo utilizador após aceitação. Guia: [motivos CD4](cd4-rejection-groups.md).
+
+Fecho técnico: suite **3 724 aprovados, um skip EID anterior**, em **86,63 s**;
+gate **122/122 SQL nativos aprovados**. Contrato **5.0.0, 215 operações/215
+caminhos**, zero problemas. Alvo SQL de teste confirmado vazio após rollback.

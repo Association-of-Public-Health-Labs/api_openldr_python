@@ -2,7 +2,12 @@
 
 A RESTful API for epidemiological and laboratory reporting, with endpoints for Tuberculosis (TB) GeneXpert, HIV Viral Load (VL), HIV EID, advanced HIV disease CD4 aggregates, dictionary data, and user authentication.
 
-**Current code version: 4.1.0.**
+**Current code version: 5.0.0.**
+CD4 [rejection reasons](docs/cd4-rejection-groups.md) now return one row per
+location and family in laboratories/facilities. `rejection_code`/`rejection_reason`
+are representative family values; use the new `rejection_group` key and
+`source_reasons` for original pairs/counts. This is a breaking change limited
+to these two reports; dates, parameters and permissions stay the same.
 The [public contract](docs/api-contract.md), [release checklist](docs/release-checklist.md)
 and [AD/EPTS integration guide](docs/module-integration.md) consolidate the
 current API and the requirements for the next domains. New modules share one
@@ -17,7 +22,7 @@ services retain VL/EID/TB only. Usage events/reports accept `ad`.
 VL adds [six grouped-test reports](docs/vl-test-dimensions.md): specimen type
 and equipment in summary, facilities and laboratories. AnalysisDateTime is
 internal; mappings are shared, SAT uses its description, and other/unknown/
-inconsistent records stay visible. This is an additive 4.1.0 release.
+inconsistent records stay visible. Those additive 4.1.0 reports remain unchanged.
 The [CD4 endpoints](docs/cd4-api.md) provide summary, facility and laboratory reports
 for registered, tested, validated and rejected records, monthly series, sex/age,
 specimen types, CD4 ranges, TAT and map data. Requests contain only the date

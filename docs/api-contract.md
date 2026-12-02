@@ -1,6 +1,6 @@
 # Contrato público da OpenLDR API
 
-Contrato consolidado da versão **4.1.0**, a partir da Etapa 5 do
+Contrato consolidado da versão **5.0.0**, a partir da Etapa 5 do
 [plano de actualização](update-plan-2026-11.md). Os caminhos e métodos efectivos
 estão no Swagger, em `/apispec_1.json` e `/apidocs/`. Ambos são públicos; a
 visibilidade da documentação não concede acesso aos dados.
@@ -36,6 +36,12 @@ indicadores clínicos ainda não estão publicados. O CD4 inicial conta registos
 laboratoriais e resultados numéricos; não representa pedidos de rastreio EPTS.
 EPTS ainda não tem namespace, bind ou permissão definidos. A
 [integração de módulos](module-integration.md) estabelece os próximos passos.
+
+A versão 5.0.0 altera apenas os dois relatórios CD4 `rejection_reasons/`:
+uma linha por família/local, valores representativos nos campos antigos e
+pares originais em `source_reasons`. Usar `rejection_group` como chave.
+Ver [mapa e adaptação dos consumidores](cd4-rejection-groups.md). Datas,
+requests, permissões e linhas de pacientes mantêm-se.
 
 ## Autenticação e dois modos de autorização
 

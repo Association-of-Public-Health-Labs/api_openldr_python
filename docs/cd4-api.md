@@ -1,8 +1,10 @@
-# CD4 — relatórios no padrão dos módulos em produção (contrato 4.0.0)
+# CD4 — relatórios no padrão dos módulos em produção (API 5.0.0)
 
-Contrato mantido na API 4.1.0; essa versão acrescenta apenas
-[relatórios VL por amostra/equipamento](vl-test-dimensions.md). A evidência
-histórica abaixo corresponde à entrega CD4 4.0.0.
+Na API 5.0.0, os dois relatórios `rejection_reasons/` passam a agrupar por
+família e conservar os pares originais em `source_reasons`; os campos antigos
+têm valores representativos. Ver [mapa, compatibilidade e validação](cd4-rejection-groups.md).
+Os restantes contratos CD4 4.0.0 e os [relatórios VL 4.1.0](vl-test-dimensions.md)
+mantêm-se. A evidência histórica abaixo corresponde à entrega CD4 4.0.0.
 
 A API CD4 passa a usar as áreas `summary`, `facilities`, `laboratories` e
 `patients`, como VL/DPI/TB. Esta entrega substitui a selecção pública da data
@@ -76,7 +78,7 @@ Os caminhos abaixo usam o prefixo `/hiv/ad/cd4/`.
 | `tested_samples_by_age/` | mesmas | AnalysisDateTime | Faixas 0–14, 15–24, 25–34, 35–49, 50+, Unknown |
 | `tested_samples_by_specimen_type/` | mesmas | AnalysisDateTime | Descrição/código LIMS e código HL7 da amostra, sem mapa presumido |
 | `tested_samples_by_cd4_range/` | mesmas | AnalysisDateTime | 0–99, 100–199, 200–349, 350–499, 500+, Unavailable |
-| `rejection_reasons/` | mesmas | RegisteredDateTime | Contagem por código e descrição de rejeição |
+| `rejection_reasons/` | mesmas | RegisteredDateTime | Contagem por família; pares originais em source_reasons |
 | `tat/` | mesmas | AuthorisedDateTime | Tempos médios entre colheita, recepção, registo, análise e validação |
 | `low_cd4_by_province/` | summary | AnalysisDateTime | Distribuição geográfica para mapa, com bases e percentagem CD4 baixo |
 
