@@ -1,4 +1,6 @@
 """CD4-specific schemas; common geography and date parameters are reused."""
+from hiv.ad.cd4.services.cd4_rejection_groups import REJECTION_GROUPS
+
 AD_PARAMETERS = {
     "AdResultType": {"name": "result_type", "in": "query", "type": "string",
                      "enum": ["available", "low", "missing", "unparsed", "negative", "rejected"],
@@ -48,3 +50,16 @@ _SAMPLE_FIELDS.update({name: {"type": "string"} for name in (
 _SAMPLE_FIELDS.update({name: {"type": "string", "format": "date"} for name in ("start_date", "end_date")})
 AD_DEFINITIONS["AdCd4SampleReport"] = {"type": "array", "items": {"type": "object", "properties": _SAMPLE_FIELDS},
     "description": "Source-row sample reports, not distinct patients. Fixed service-owned dates. CD4 in cells/mm3; low <200 is an operational threshold, not a complete clinical diagnosis. Map joins by province/district labels; no coordinates invented."}
+
+_REJECTION_PAIR = {"type": "object", "required": ["rejection_code", "rejection_reason", "total"], "properties": {
+    "rejection_code": {"type": "string", "description": "Trimmed source code; Unknown when absent."},
+    "rejection_reason": {"type": "string", "description": "Trimmed source description; Unknown when absent."},
+    "total": {"type": "integer", "format": "int64", "minimum": 1}}}
+AD_DEFINITIONS["AdCd4RejectionReasons"] = {
+    "type": "array", "description": "API 5.0: one row per location and rejection family, not per original pair. Fixed RegisteredDateTime window. Blank/NULL pairs are not rejections. Zero-event locations have unknown group, total 0 and empty source_reasons.",
+    "items": {"type": "object", "required": ["rejection_group", "rejection_code", "rejection_reason", "total", "source_reasons", "start_date", "end_date"], "properties": {
+        **{name: _SAMPLE_FIELDS[name] for name in ("province", "district", "health_facility", "requesting_facility", "testing_facility", "testing_facility_code", "total", "start_date", "end_date")},
+        "rejection_group": {"type": "string", "enum": [*REJECTION_GROUPS, "unknown"], "description": "Stable family key. Other includes unmapped codes; no fuzzy matching."},
+        "rejection_code": {"type": "string", "description": "Representative family code, not the original source code. Unknown for a zero row."},
+        "rejection_reason": {"type": "string", "description": "Family display label; source descriptions are in source_reasons."},
+        "source_reasons": {"type": "array", "items": _REJECTION_PAIR, "description": "Original trimmed code/description pairs and counts; their sum equals total. Known code takes precedence; exact accent-insensitive description fallback only when code is absent."}}}}

@@ -1,5 +1,29 @@
 # Histórico de versões da OpenLDR API
 
+## 5.0.0 — CD4: famílias de motivos de rejeição — 02/12/2026
+
+- `laboratories/rejection_reasons/` e `facilities/rejection_reasons/` CD4 passam
+  a agrupar motivos equivalentes por local/família. Mantêm HTTP, filtros,
+  RegisteredDateTime e permissões; 215 operações na API, sem novas rotas.
+- `rejection_group` identifica a família. `rejection_code`/`rejection_reason`
+  são agora representativos; `source_reasons` preserva pares originais e
+  contagens. **MAJOR:** adaptar os consumidores destes dois relatórios.
+- Grupos fornecidos e equivalências adicionais verificadas na fonte, com
+  regras explícitas. Códigos desconhecidos ficam em other com detalhe;
+  NULL/NULL e vazios não se tornam rejeições. Locais sem eventos mantêm zero.
+- Inspecção real exclusivamente de leitura: 51 pares, 49 com informação;
+  expressão final produziu 18 famílias, preservando contagens. Sem dados
+  identificáveis ou alterações à fonte. Restantes contratos preservados.
+- Swagger, README e [guia do agrupamento](docs/cd4-rejection-groups.md)
+  actualizados, incluindo mapa, adaptação, validação e publicação.
+- Validação: **3 724 aprovados, um skip EID anterior**, **122/122 SQL nativos
+  aprovados**. Dirigidos: 100 aprovados/55 SQL. Contrato 5.0.0/215 operações,
+  sem problemas; alvo SQL 2014 descartável vazio após rollback.
+
+Sem migração nova. Verificar migrações anteriores antes da API; validar em
+teste/izi, adaptar consumidores e reiniciar os workers. Integração em dev
+continua reservada ao utilizador após aceitação.
+
 ## 4.1.0 — VL por tipo de amostra e equipamento — 02/12/2026
 
 - Seis GET novos: `tested_samples_by_specimen_type/` e

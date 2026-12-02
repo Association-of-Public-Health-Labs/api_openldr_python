@@ -112,6 +112,15 @@ explicit human grant. SERVICE_DASHBOARDS and initial migration grants remain
 vl/eid/tb, never implicitly include ad. Services cannot access AD in either mode.
 Do not publish additional clinical AD/EPTS routes before approved source/indicator contracts.
 
+CD4 5.0.0 rejection_reasons reports group by explicit family in facilities/laboratories.
+See [rejection contract](docs/cd4-rejection-groups.md). Codes/labels are representative;
+source_reasons retains original trimmed pairs/counts. Known code wins; exact
+accent-insensitive description fallback only with absent code. No fuzzy mapping.
+Blank pairs are not rejection events. Unknown codes stay in other; zero-event
+locations have group unknown and empty source_reasons. Patient fields remain raw.
+Keep the shared static map and SQL Server GROUP BY literals; Python only merges
+SQL aggregate pairs, not clinical rows. No new cache or migration.
+
 VL 4.1.0 adds six tested_samples_by_specimen_type/equipment reports in the
 existing summary/facilities/laboratories areas. See [mapping contract](docs/vl-test-dimensions.md).
 Mappings live in vl_dimension_groups.py, shared by one grouped SQL query helper.

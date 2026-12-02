@@ -451,8 +451,12 @@ class Cd4LaboratoryRejectionReasons(Resource):
           and monthly series. Each total counts laboratory source rows, like
           VL sample reports, not distinct patients or proven unique specimens.
           Geography uses Testing fields and lab_code.
-          CD4FinalResult only; available numeric >=0 without rejection,
-          low <200 cells/mm3. No positivity or viral-load suppression inference.
+          One row per location and explicit rejection family (API 5.0).
+          rejection_code/rejection_reason are now representative family values;
+          source_reasons retains original pairs and counts. Known codes take
+          precedence; exact description fallback only for absent codes.
+          Blank/NULL pairs are not rejections; empty locations have total 0,
+          rejection_group unknown and source_reasons [].
         parameters:
           - $ref: '#/parameters/IntervalDates'
           - $ref: '#/parameters/ProvinceParameter'
@@ -463,7 +467,7 @@ class Cd4LaboratoryRejectionReasons(Resource):
           200:
             description: Array of laboratory-record aggregates. No patient identifiers.
             schema:
-              $ref: '#/definitions/AdCd4SampleReport'
+              $ref: '#/definitions/AdCd4RejectionReasons'
           400:
             description: Invalid or unsupported query parameter.
           401:

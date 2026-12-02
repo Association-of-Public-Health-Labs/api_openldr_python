@@ -83,7 +83,8 @@ def test_age_sex_specimen_and_rejection_reason_groups(cd4_api):
     assert (specimen["specimen_type"],specimen["specimen_code"],specimen["hl7_specimen_code"],specimen["total"])==("Whole blood","WB","BLD",4)
     sample(cd4_api,"rejected","100",rejected=True)
     reasons=get(cd4_api,PREFIX+"laboratories/rejection_reasons/").get_json()
-    assert reasons[0]["rejection_code"]=="R" and reasons[0]["total"]==1
+    assert reasons[0]["rejection_group"]=="other" and reasons[0]["total"]==1
+    assert reasons[0]["source_reasons"]==[{"rejection_code":"R", "rejection_reason":"Unknown", "total":1}]
 
 
 def test_tat_uses_validation_date_and_excludes_invalid_pairs(cd4_api):

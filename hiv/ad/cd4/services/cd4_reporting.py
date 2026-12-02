@@ -12,6 +12,7 @@ from hiv.ad.cd4.models.cd4 import cd4_data
 from hiv.ad.cd4.services.cd4_common import (
     DATE_COLUMNS, GROUP_COLUMNS, _trim, execute, location_filters, parse_params,
 )
+from hiv.ad.cd4.services.cd4_rejection_groups import combine_rejection_groups, rejection_group_expression
 
 # Code-owned report policy, deliberately absent from requests.
 REPORT_DATES = {"registered": "registration", "tested": "analysis", "validated": "authorised",
@@ -90,7 +91,8 @@ def report_service(args, *, kind, scope, monthly=False, split=None):
     low = available & (number < literal_column("200"))
     groups.update(_split_column(split, available, number))
     if kind == "rejection_reasons":
-        groups.update(rejection_code=_text(c.LIMSRejectionCode), rejection_reason=_text(c.LIMSRejectionDesc))
+        groups.update(rejection_group=rejection_group_expression(c.LIMSRejectionCode, c.LIMSRejectionDesc),
+                      rejection_code=_text(c.LIMSRejectionCode), rejection_reason=_text(c.LIMSRejectionDesc))
     if monthly:
         groups = {"year": func.year(event), "month": func.month(event), **groups}
     filters = [event >= datetime.combine(params.start, datetime.min.time()),
@@ -122,6 +124,8 @@ def report_service(args, *, kind, scope, monthly=False, split=None):
             metrics.extend([func.avg(duration).label(name), _sum(valid, name + "_count")])
     stmt = select(*(col.label(name) for name, col in groups.items()), *metrics).where(*filters).group_by(*groups.values()).order_by(*groups.values())
     rows = [dict(row) for row in execute(stmt).mappings()]
+    if kind == "rejection_reasons":
+        rows = combine_rejection_groups(rows, tuple(geo))
     # Keep every source location even without events in the selected period.
     # Only compact aggregate coordinates leave SQL, never source patient rows.
     if not split and kind != "rejection_reasons":
@@ -165,5 +169,9 @@ def report_service(args, *, kind, scope, monthly=False, split=None):
         if scope != "testing":
             row["requesting_facility"] = row["health_facility"] if "health_facility" in row else row["district"] if "district" in row else row["province"]
         row.update(start_date=params.start.isoformat(), end_date=params.end.isoformat())
+        if kind == "rejection_reasons":
+            row.setdefault("source_reasons", [])
+            if row["total"] == 0:
+                row["rejection_group"] = "unknown"
         data.append(row)
     return data
