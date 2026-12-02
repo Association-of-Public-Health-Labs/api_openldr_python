@@ -29,18 +29,22 @@ _BASE_SWAGGER_TEMPLATE = {
         "description": (
             "OpenLDR epidemiological and laboratory reporting API."
             f"\n\n## What's new in {API_VERSION}\n\n"
-            "- Breaking CD4 correction: indicators/ and indicators_by_month/ under "
-            "/hiv/ad/cd4/summary/ now return aggregate arrays, province by default, "
-            "with the common requesting_facility contract and facility names. "
-            "disaggregation descends to district/facility. CD4FinalResult alone supplies "
-            "results; registrations use RegisteredDateTime, tests use AnalysisDateTime "
-            "or explicitly AuthorisedDateTime. Availability is available/tested; low is "
-            "<200/available. Dates default to the common last 12 months, up to 367 "
-            "inclusive days. Consumers of the initial CD4 envelope must adapt.\n"
-            "- New /hiv/ad/cd4/patients/by_facility/ provides paginated clinical rows "
-            "with AD plus patientData under Clerk enforcement, Admin in legacy mode. "
-            "Never cached; successful access audited without patient fields. The full "
-            "108-column source mapping does not expose all fields automatically.\n"
+            "- CD4 follows the production summary/facilities/laboratories structure. "
+            "Provide only interval_dates and relevant location/lab filters. Blank "
+            "province means all source provinces, including zero-event locations. "
+            "Geographic drill-down follows province/district selections automatically. "
+            "Date-basis, age-group and disaggregation selectors are removed from CD4 "
+            "requests: this is a breaking CD4-only contract change.\n"
+            "- Fixed internal dates: registered/rejected reports use RegisteredDateTime; "
+            "tested reports use AnalysisDateTime; validated and TAT reports use "
+            "AuthorisedDateTime. Reports include monthly series, sex, age, specimen "
+            "type, CD4 ranges, rejection reasons, TAT and geographic map data. "
+            "Samples count source records; existing distinct-patient summaries remain "
+            "separate. CD4FinalResult only; low <200 cells/mm3, not copies/ml or positivity.\n"
+            "- Patient populations use by_facility/, tested_by_facility/ and "
+            "validated_by_facility/ under /hiv/ad/cd4/patients/, each with a fixed "
+            "date policy. AD plus patientData under Clerk enforcement, Admin in "
+            "legacy mode; never cached, successful access audited. No new SQL migration.\n"
             "- AD access preparation: the Clerk dashboard ad is explicit and "
             "independent of patientData/admin. Services retain vl/eid/tb only, "
             "and the initial permission migration does not grant ad. Usage "
@@ -915,6 +919,8 @@ _BASE_SWAGGER_TEMPLATE = {
 _BASE_SWAGGER_TEMPLATE["parameters"].update(AD_PARAMETERS)
 _BASE_SWAGGER_TEMPLATE["definitions"].update(AD_DEFINITIONS)
 _BASE_SWAGGER_TEMPLATE["tags"].append({"name": "HIV Advanced Disease/CD4", "description": "CD4 geographic aggregates and authorized patient drill-down."})
+for _section in ("Summary", "Facilities", "Laboratory"):
+    _BASE_SWAGGER_TEMPLATE["tags"].append({"name": "HIV Advanced Disease/CD4 " + _section, "description": "CD4 " + _section.lower() + " reports with fixed internal dates."})
 
 
 def _current_git_branch(project_root=None):

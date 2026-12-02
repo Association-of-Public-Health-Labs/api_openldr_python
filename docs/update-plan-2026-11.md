@@ -857,3 +857,44 @@ pessoal do utilizador após aceitação. Sem push/deploy, migração nova ou AD-
 antecipada. Reiniciar a API e seguir o [contrato CD4](cd4-api.md) para a
 validação funcional antes de TB-LAM. Paridade com Power BI e desempenho com
 volume real continuam dependentes de validação específica.
+
+## CD4 — relatórios no padrão dos módulos em produção — 02/12/2026
+
+Branch isolada `feat/cd4-production-reporting`, baseada em `izi` 07a062e.
+Entrega **API 4.0.0**, com **209 operações/209 caminhos**, incluindo 42 GET CD4.
+A revisão do utilizador pediu requests menores, datas internas e áreas iguais
+a VL/TB/DPI. Foi reproduzida a rejeição indevida de província vazia antes da
+correcção. Campos vazios agora significam ausência de filtro.
+
+- Sumário por província, unidades com drill-down automático por localização,
+  laboratórios por TestingFacilityCode/Name e filtros geográficos Testing.
+- Todas as províncias/locais existentes na fonte, incluindo zero no intervalo;
+  não se fabrica uma lista administrativa a partir de dados inexistentes.
+- Registos/rejeições por RegisteredDateTime, testes por AnalysisDateTime,
+  validações/TAT por AuthorisedDateTime. Sem selector temporal público.
+- Removidos date_basis/test_date_basis, facility_type, disaggregation e age_group
+  dos requests CD4. Intervalo/localização e código de laboratório bastam;
+  pacientes mantêm paginação e filtro relevante de resultado.
+- Registos laboratoriais e séries mensais, sexo, idade, amostra, faixas CD4,
+  motivos de rejeição, TAT e dados por província para mapa. COUNT de linhas,
+  separado dos dois sumários anteriores de utentes distintos.
+- CD4FinalResult sem fallback; corte operacional aprovado <200 células/mm³,
+  sem confundir com cópias/ml/positividade. Modelo completo e política de
+  autenticação/conta activa/pacientes/auditoria preservados. Sem nova migração.
+
+Validação: **161 testes CD4 dirigidos aprovados, 56 SQL nativos**. A primeira
+execução dirigida detectou ordenação textual dos meses (10 antes de 8); foi
+corrigida para ordenação numérica antes desta evidência final. Suite completa:
+**3 655 aprovados, um skip EID anterior**, em **107,06 s**; gate **99/99 SQL
+nativos aprovados**. Swagger/contrato: **4.0.0, 209 operações, zero problemas**.
+Motor de teste SQL Server major 12/compatibilidade 120, explicitamente vazio e
+descartável. Inspecção posterior confirmou zero tabelas de utilizador. DDL e
+dados sintéticos revertidos; não houve acesso à base clínica real nem alteração
+do ambiente ou concessões reais. O certificado autoassinado só foi aceite na
+string do processo de teste, com encriptação mantida, como no procedimento anterior.
+
+Merge local em izi apenas após estes controlos, dev para integração pessoal
+do utilizador. Sem push/deploy ou avanço para TB-LAM/CrAg antes da aceitação.
+O [guia CD4](cd4-api.md) regista o inventário, exemplos, unidades, limites e
+ficheiros alterados. Testes não certificam paridade Power BI ou desempenho em
+volume real. Avaliar plano/índices da enumeração agregada de locais antes de publicar.

@@ -4,9 +4,10 @@ Base fornecida: `HivAdvancedDisease`, schema `dbo`, tabelas `CD4`, `TBLam` e
 `Cryptococcus`. Alvo: **SQL Server 2014, compatibilidade 120**.
 
 **Actualização de 01/12/2026:** o utilizador confirmou `CD4FinalResult` como
-resultado final. Nos endpoints CD4 da API 3.0.0 usa-se exclusivamente essa
+resultado final. Nos endpoints CD4 da API 4.0.0 usa-se exclusivamente essa
 coluna, sem fallback. Registos usam `RegisteredDateTime`; resultados usam
-`AnalysisDateTime` ou explicitamente `AuthorisedDateTime`. Estes scripts AD-01
+`AnalysisDateTime`; validações usam `AuthorisedDateTime`.
+A selecção da data pertence ao serviço, não ao request. Estes scripts AD-01
 continuam candidatos manuais para cascatas, com uma data configurável comum;
 não reproduzem o contrato HTTP corrigido nem são executados pela API. Para
 exploração de CD4 seleccionar `@CD4Column = 'CD4FinalResult'`; não interpretar

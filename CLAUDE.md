@@ -92,11 +92,16 @@ must set the intended profile. Restart after checkout changes. The
 indicator inventory, manual candidate SQL and the
 [backend endpoint proposal](docs/ad-endpoint-plan.md). Business definitions and
 clinical sources remain pending; the candidate queries are not executed by the API.
-API 3.0.0 corrects the two CD4 aggregates and adds patients/by_facility/.
-Aggregates return the existing flat list with requesting_facility (province default);
-disaggregation descends to district/facility, health_facility is a name. RegisteredDateTime
-counts registrations; AnalysisDateTime (or explicit AuthorisedDateTime) counts tested people.
-CD4FinalResult alone supplies results; no CD4Count fallback. Patient rows require AD plus
+API 4.0.0 provides 42 CD4 GETs: summary, facilities, laboratories and patients.
+Use interval_dates plus province/district/health_facility; labs also accept lab_code.
+Blank province means all source provinces, including zero-event coordinates.
+Facility drill-down follows the selected location; no date_basis/test_date_basis,
+facility_type/disaggregation or age_group selectors on CD4 requests. Services own dates:
+registered/rejected use RegisteredDateTime, tested uses AnalysisDateTime,
+validated/TAT use AuthorisedDateTime. Patient routes likewise separate those populations.
+New sample reports count source rows like VL; old distinct-person summaries are separate.
+Result source is CD4FinalResult, low <200 cells/mm3, no inferred positivity or viral suppression.
+Patient rows require AD plus
 patientData under Clerk enforcement, Admin in legacy mode; successful access is audited.
 The complete 108-column Core mapping does not automatically expose all source fields.
 TB-LAM/CrAg remain placeholders.
@@ -147,7 +152,10 @@ def my_routes(api):
 
 ## Common Query Parameters
 
-All reporting endpoints accept these standard parameters:
+Existing domains use these standard parameters. CD4 4.0.0 deliberately accepts
+only interval/location (plus lab_code on laboratories); geographic selections
+determine drill-down and each endpoint owns its date column. Do not reintroduce
+facility_type/disaggregation or date-basis selectors into CD4 requests.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|

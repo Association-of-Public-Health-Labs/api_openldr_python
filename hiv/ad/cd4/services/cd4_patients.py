@@ -28,14 +28,11 @@ PATIENT_FIELDS = {
 }
 
 
-def patients_by_facility_service(args):
+def _patients(args, basis):
     _, denied = require_admin(args)
     if denied:
         return denied
     params = parse_params(args)
-    basis = args.get("date_basis") or "registration"
-    if basis not in {"registration", "analysis", "authorised"}:
-        raise InvalidParameter("date_basis must be registration, analysis or authorised")
     try:
         page = int(args.get("page") or 1)
         per_page = min(int(args.get("per_page") or 50), 500)
@@ -73,3 +70,16 @@ def patients_by_facility_service(args):
              for name, value in row.items()} for row in rows]
     return {"status": "success", "page": page, "per_page": per_page, "total_count": total,
             "total_pages": ceil(total / per_page), "data": data}
+
+
+# Fixed temporal populations: no client date-basis selector.
+def patients_by_facility_service(args):
+    return _patients(args, "registration")
+
+
+def tested_patients_by_facility_service(args):
+    return _patients(args, "analysis")
+
+
+def validated_patients_by_facility_service(args):
+    return _patients(args, "authorised")
