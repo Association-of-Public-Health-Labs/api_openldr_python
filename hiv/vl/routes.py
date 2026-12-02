@@ -1,3 +1,9 @@
+from hiv.vl.controllers.vl_controller_summary import VlSummaryTestedSamplesBySpecimenType
+from hiv.vl.controllers.vl_controller_summary import VlSummaryTestedSamplesByEquipment
+from hiv.vl.controllers.vl_controller_facility import VlFacilityTestedSamplesBySpecimenType
+from hiv.vl.controllers.vl_controller_facility import VlFacilityTestedSamplesByEquipment
+from hiv.vl.controllers.vl_controller_laboratory import VlLaboratoryTestedSamplesBySpecimenType
+from hiv.vl.controllers.vl_controller_laboratory import VlLaboratoryTestedSamplesByEquipment
 from hiv.vl.controllers.vl_controller_transport import VlTransportTatByLocation, VlTransportTatByWeek
 from hiv.vl.controllers.vl_controller_laboratory import (
     VlWeeklyReport,
@@ -169,3 +175,10 @@ def vl_routes(api):
         VlPatientsByTestReason,
         "/hiv/vl/patients/by_test_reason/",
     )
+    # Counts by grouped specimen type and equipment.
+    api.add_resource(VlSummaryTestedSamplesBySpecimenType, "/hiv/vl/summary/tested_samples_by_specimen_type/")
+    api.add_resource(VlSummaryTestedSamplesByEquipment, "/hiv/vl/summary/tested_samples_by_equipment/")
+    api.add_resource(VlFacilityTestedSamplesBySpecimenType, "/hiv/vl/facilities/tested_samples_by_specimen_type/")
+    api.add_resource(VlFacilityTestedSamplesByEquipment, "/hiv/vl/facilities/tested_samples_by_equipment/")
+    api.add_resource(VlLaboratoryTestedSamplesBySpecimenType, "/hiv/vl/laboratories/tested_samples_by_specimen_type/")
+    api.add_resource(VlLaboratoryTestedSamplesByEquipment, "/hiv/vl/laboratories/tested_samples_by_equipment/")

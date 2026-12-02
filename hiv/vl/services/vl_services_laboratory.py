@@ -724,3 +724,16 @@ def suppression_service(req_args):
         ]
     except Exception as e:
         return {"status": "error", "code": 500, "message": "An Error Occurred", "error": str(e)}
+
+
+# Grouped test reports share classification and SQL aggregation.
+
+
+def laboratory_tested_samples_by_specimen_type_service(req_args):
+    from hiv.vl.services.vl_test_dimensions import grouped_test_counts_service
+    return grouped_test_counts_service(req_args, scope="laboratory", dimension="specimen")
+
+
+def laboratory_tested_samples_by_equipment_service(req_args):
+    from hiv.vl.services.vl_test_dimensions import grouped_test_counts_service
+    return grouped_test_counts_service(req_args, scope="laboratory", dimension="equipment")

@@ -1,4 +1,4 @@
-﻿"""Published production-style CD4 reports: minimal requests and fixed policies."""
+"""Published production-style CD4 reports: minimal requests and fixed policies."""
 from unittest.mock import patch
 import pytest
 from hiv.ad.cd4.services.cd4_common import parse_params
@@ -49,7 +49,8 @@ def test_swagger_lists_exact_minimal_filters_and_every_report():
     from tools.check_api_contract import create_contract_app
     app = create_contract_app()
     spec = app.test_client().get("/apispec_1.json").get_json()
-    assert spec["info"]["version"] == "4.0.0"
+    from utilities.api_version import API_VERSION
+    assert spec["info"]["version"] == API_VERSION
     for scope,name in REPORTS:
         op = spec["paths"]["/hiv/ad/cd4/"+scope+"/"+name+"/"]["get"]
         parameters = [spec["parameters"][p["$ref"].split("/")[-1]]["name"] if "$ref" in p else p["name"] for p in op["parameters"]]

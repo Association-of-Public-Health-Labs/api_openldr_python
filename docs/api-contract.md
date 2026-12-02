@@ -1,6 +1,6 @@
 # Contrato público da OpenLDR API
 
-Contrato consolidado da versão **4.0.0**, a partir da Etapa 5 do
+Contrato consolidado da versão **4.1.0**, a partir da Etapa 5 do
 [plano de actualização](update-plan-2026-11.md). Os caminhos e métodos efectivos
 estão no Swagger, em `/apispec_1.json` e `/apidocs/`. Ambos são públicos; a
 visibilidade da documentação não concede acesso aos dados.
@@ -8,12 +8,12 @@ visibilidade da documentação não concede acesso aos dados.
 ## Rotas publicadas e registo
 
 O [registo partilhado](../utilities/route_registry.py) é usado pela aplicação,
-pela suite e pelo verificador de contrato. Nesta entrega são **209 operações**
-em **209 caminhos**, incluindo 42 GET CD4, entre relatórios e pacientes protegidos. EPTS permanece pendente.
+pela suite e pelo verificador de contrato. Nesta entrega são **215 operações**
+em **215 caminhos**, incluindo 42 GET CD4 e os seis novos relatórios VL por amostra/equipamento. EPTS permanece pendente.
 
 | Grupo | Caminho | Contrato complementar |
 | --- | --- | --- |
-| Carga viral | `/hiv/vl/*` | Swagger e controladores VL |
+| Carga viral | `/hiv/vl/*` | Swagger, controladores e [testes por amostra/equipamento](vl-test-dimensions.md) |
 | Diagnóstico infantil precoce | `/hiv/eid/*` | O papel legado continua a chamar-se `dpi` |
 | CD4 / doenças avançadas | `/hiv/ad/cd4/{summary,facilities,laboratories,patients}/*` | [Contrato CD4](cd4-api.md) |
 | TB GeneXpert | `/tb/gx/*` | Inclui drill-downs identificáveis protegidos |

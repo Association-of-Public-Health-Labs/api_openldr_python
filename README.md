@@ -2,7 +2,7 @@
 
 A RESTful API for epidemiological and laboratory reporting, with endpoints for Tuberculosis (TB) GeneXpert, HIV Viral Load (VL), HIV EID, advanced HIV disease CD4 aggregates, dictionary data, and user authentication.
 
-**Current code version: 4.0.0.**
+**Current code version: 4.1.0.**
 The [public contract](docs/api-contract.md), [release checklist](docs/release-checklist.md)
 and [AD/EPTS integration guide](docs/module-integration.md) consolidate the
 current API and the requirements for the next domains. New modules share one
@@ -14,6 +14,10 @@ received indicators, [candidate SQL](sql/ad/README.md) and an
 [endpoint proposal](docs/ad-endpoint-plan.md) for models, services and controllers.
 AD access is prepared in both modes; Clerk requires an explicit `ad` grant and
 services retain VL/EID/TB only. Usage events/reports accept `ad`.
+VL adds [six grouped-test reports](docs/vl-test-dimensions.md): specimen type
+and equipment in summary, facilities and laboratories. AnalysisDateTime is
+internal; mappings are shared, SAT uses its description, and other/unknown/
+inconsistent records stay visible. This is an additive 4.1.0 release.
 The [CD4 endpoints](docs/cd4-api.md) provide summary, facility and laboratory reports
 for registered, tested, validated and rejected records, monthly series, sex/age,
 specimen types, CD4 ranges, TAT and map data. Requests contain only the date
@@ -699,7 +703,8 @@ and the publication order. No production migration is executed automatically.
 Follow the [release checklist](docs/release-checklist.md): validate in test,
 apply/verify account and usage migrations before the API, prepare accounts and
 claims, deploy and restart every worker, then check authorized/denied requests.
-Version 4.0.0 introduces no new SQL migration. Configure the existing AD bind
+Version 4.1.0 introduces no new SQL migration. The new VL reports use existing
+columns; validate their [group mappings and requests](docs/vl-test-dimensions.md). Configure the existing AD bind
 for `HivAdvancedDisease.dbo.CD4` and verify the [corrected CD4 contract](docs/cd4-api.md). Consumers must remove date_basis/test_date_basis, age_group, facility_type and
 disaggregation from CD4 requests and use the corresponding fixed-date report.
 Location selections drive drill-down; CD4FinalResult remains the only result

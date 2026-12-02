@@ -1,6 +1,6 @@
 # Integração e publicação da API
 
-Roteiro da versão **4.0.0**. O [contrato público](api-contract.md) e o
+Roteiro da versão **4.1.0**. O [contrato público](api-contract.md) e o
 [plano](update-plan-2026-11.md) identificam os modos de permissões e o estado
 das etapas. A publicação num servidor e qualquer push são operações separadas
 da integração local de código.
@@ -101,7 +101,7 @@ Confirmar que a gestão substituta Clerk está operacional antes de retirar a ge
    ou `OPENLDR_ENV=prod`. O perfil publica `https,http`; overrides explícitos
    continuam disponíveis quando o ambiente necessitar de outro host/esquema.
 
-A versão 4.0.0 não acrescenta uma migração: consolida o contrato, a configuração
+A versão 4.1.0 não acrescenta uma migração: consolida o contrato, a configuração
 da documentação e as verificações de integração sobre os scripts já validados.
 Prepara a capacidade humana AD explícita, mantendo serviços/migração inicial
 sem AD. Atribuir permissões apenas às contas aprovadas e renovar os JWT,
@@ -114,6 +114,9 @@ retirando selectores antigos. Validar província vazia/todas, locais sem eventos
 laboratórios, meses, análise/validação e as unidades registos/utentes.
 Validar pacientes com/sem patientData, paginação e auditoria antes da integração.
 Conservar a ordem das migrações anteriores antes da API e reiniciar os workers.
+VL 4.1.0 acrescenta [seis relatórios por amostra/equipamento](vl-test-dimensions.md):
+validar SAT/descrição, aliases, outros/vazios/inconsistentes e conservação
+das contagens, incluindo todo o último dia. Preservar Admin legado por US.
 
 ## Validação manual no modo escolhido
 

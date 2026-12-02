@@ -269,3 +269,16 @@ def tat_vs_disalinks_service(req_args):
     """Static TAT vs Disa*Link counts per semester, copied from the legacy API."""
     with _TAT_VS_DISALINKS_FILE.open(encoding="utf-8") as handle:
         return json.load(handle)
+
+
+# Grouped test reports share classification and SQL aggregation.
+
+
+def summary_tested_samples_by_specimen_type_service(req_args):
+    from hiv.vl.services.vl_test_dimensions import grouped_test_counts_service
+    return grouped_test_counts_service(req_args, scope="summary", dimension="specimen")
+
+
+def summary_tested_samples_by_equipment_service(req_args):
+    from hiv.vl.services.vl_test_dimensions import grouped_test_counts_service
+    return grouped_test_counts_service(req_args, scope="summary", dimension="equipment")

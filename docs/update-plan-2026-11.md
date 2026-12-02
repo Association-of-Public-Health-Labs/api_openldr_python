@@ -898,3 +898,43 @@ do utilizador. Sem push/deploy ou avanço para TB-LAM/CrAg antes da aceitação.
 O [guia CD4](cd4-api.md) regista o inventário, exemplos, unidades, limites e
 ficheiros alterados. Testes não certificam paridade Power BI ou desempenho em
 volume real. Avaliar plano/índices da enumeração agregada de locais antes de publicar.
+
+## VL — testes por tipo de amostra e equipamento — 02/12/2026
+
+Branch isolada `feat/vl-specimen-equipment-reports`, baseada em `izi` 31401b0.
+Entrega aditiva **API 4.1.0**, **215 operações/215 caminhos**. Seis GET novos,
+duas dimensões nas áreas existentes summary/facilities/laboratories. Relatórios
+anteriores e o contrato CD4 4.0.0 preservados.
+
+Foi inspeccionado o schema e valores agregados no bind VL configurado, por
+AnalysisDateTime entre 2025-12-02 e 2026-12-03 exclusivo. Sem dados identificáveis,
+DDL/DML ou alterações de configuração. Confirmados SAT/Plasma e SAT/Sangue Total,
+os aliases de equipamentos solicitados e valores não mapeados. Não há dicionário
+de analisadores/amostras visível na base inspeccionada; não se inventaram
+famílias a partir de prefixos. As expressões finais foram também executadas
+na fonte em leitura e conservaram a mesma população analisada nas duas dimensões.
+
+- Mapeamento único de amostras: plasma, DBS, sangue total; SAT pela descrição.
+  Contradições, outros códigos e vazios permanecem grupos contáveis explícitos.
+- Seis famílias de equipamento e respectivos aliases, com outros/não informado.
+- Uma query SQL agrupada por serviço; AnalysisDateTime, dias inteiros inclusivos,
+  filtros comuns, nacional/Requesting/Testing conforme a área. Sem exclusão PoC.
+- GROUP BY com literais só de constantes do código, filtros de cliente como binds.
+  Fonte contada por linhas; não se presume pessoa/amostra física única.
+- Autorizações e Admin legado por US mantidos; JWT de conta desactivada recusado.
+- Swagger/README/changelog/guia e checklist actualizados. Sem migração.
+
+Validação dirigida: **115 testes aprovados**, incluindo **14 SQL nativos**.
+Suite completa: **3 714 aprovados, um skip EID anterior**, em **115,33 s**.
+Gate: **113/113 casos SQL nativos aprovados**. Contrato: **4.1.0, 215 operações,
+zero problemas**. O teste CD4 que fixava a versão global em 4.0.0 passou a
+usar a fonte API_VERSION, preservando a verificação em versões aditivas futuras.
+Testes sintéticos só no alvo vazio/descartável, SQL Server major 12/compatibilidade
+120, com rollback. Inspecção posterior do alvo e controlo de credenciais fazem
+parte do fecho. A evidência de fonte é pontual, não certifica todos os códigos
+históricos ou desempenho em volume real.
+
+Integração local em izi após verificações; dev reservado à integração pessoal
+do utilizador depois da aceitação. Sem push/deploy. Reiniciar a API e seguir o
+[guia VL](vl-test-dimensions.md) para validar os seis relatórios, incluindo os
+casos SAT, vazios, outros, aliases e limites do último dia.
