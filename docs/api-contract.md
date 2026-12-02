@@ -1,6 +1,6 @@
 # Contrato público da OpenLDR API
 
-Contrato consolidado da versão **3.0.0**, a partir da Etapa 5 do
+Contrato consolidado da versão **4.0.0**, a partir da Etapa 5 do
 [plano de actualização](update-plan-2026-11.md). Os caminhos e métodos efectivos
 estão no Swagger, em `/apispec_1.json` e `/apidocs/`. Ambos são públicos; a
 visibilidade da documentação não concede acesso aos dados.
@@ -8,14 +8,14 @@ visibilidade da documentação não concede acesso aos dados.
 ## Rotas publicadas e registo
 
 O [registo partilhado](../utilities/route_registry.py) é usado pela aplicação,
-pela suite e pelo verificador de contrato. Nesta entrega são **170 operações**
-em **170 caminhos**, incluindo dois agregados CD4 e pacientes protegidos. EPTS permanece pendente.
+pela suite e pelo verificador de contrato. Nesta entrega são **209 operações**
+em **209 caminhos**, incluindo 42 GET CD4, entre relatórios e pacientes protegidos. EPTS permanece pendente.
 
 | Grupo | Caminho | Contrato complementar |
 | --- | --- | --- |
 | Carga viral | `/hiv/vl/*` | Swagger e controladores VL |
 | Diagnóstico infantil precoce | `/hiv/eid/*` | O papel legado continua a chamar-se `dpi` |
-| CD4 / doenças avançadas | `/hiv/ad/cd4/summary/*`, `/hiv/ad/cd4/patients/*` | [Contrato CD4](cd4-api.md) |
+| CD4 / doenças avançadas | `/hiv/ad/cd4/{summary,facilities,laboratories,patients}/*` | [Contrato CD4](cd4-api.md) |
 | TB GeneXpert | `/tb/gx/*` | Inclui drill-downs identificáveis protegidos |
 | TB cultura | `/tb/cultura/*` | Usa o dashboard Clerk `tb` |
 | Dicionários | `/dict/*` | Autenticação obrigatória |
@@ -24,8 +24,10 @@ em **170 caminhos**, incluindo dois agregados CD4 e pacientes protegidos. EPTS p
 | Utilização e auditoria | `/usage/*`, `/admin/audit` | [Relatórios de utilização](usage-reports.md) |
 
 O [módulo AD](../hiv/ad/) publica CD4 por período/mês e drill-down autorizado.
-A versão 3.0.0 substitui o envelope inicial por listas com província por defeito,
-unidade pelo nome e datas independentes de registo/teste. Resultado: CD4FinalResult.
+A versão 4.0.0 alinha CD4 com sumário/geografia/laboratório e retira
+selectores de datas, idade e desagregação dos requests CD4. A localização
+determina o drill-down; datas pertencem aos serviços. Província vazia inclui
+todas as províncias da fonte, com zero quando não há movimento. Resultado: CD4FinalResult.
 Esta quebra de contrato afecta só CD4; consumidores devem seguir o guia actualizado. O papel legado
 `ad` e a capacidade Clerk `ad` aplicam-se ao namespace AD.
 Exige concessão explícita; a migração inicial e os serviços mantêm apenas

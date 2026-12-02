@@ -22,7 +22,7 @@ O JWT de sessão Clerk verificado deve conter, por exemplo:
 
 Os quatro identificadores reconhecidos são `vl`, `eid`, `tb` e `ad`; `tb`
 abrange GX e cultura, e `ad` abrange CD4, TB-LAM e CrAg. A capacidade AD foi
-preparada na versão 2.1.6; a versão 3.0.0 corrige os agregados CD4 e publica pacientes protegidos.
+preparada na versão 2.1.6; a versão 4.0.0 publica os relatórios CD4 reorganizados e pacientes protegidos.
 As restantes rotas clínicas AD ainda não estão publicadas.
 Valores desconhecidos não concedem acesso. `patientData` e `admin`
 exigem o booleano JSON `true`, não strings ou números. Cada capacidade é
@@ -84,7 +84,7 @@ Esta secção aplica-se quando `PERMISSIONS_ENFORCED` está desligado.
 
 O nome do papel DPI é `dpi`; as rotas existentes continuam em `/hiv/eid/`.
 Os nomes `tb_gx` e `tb_cl` também não alteram os URLs já usados pelas dashboards.
-O CD4 tem dois agregados e um drill-down de pacientes; reservar o namespace não publica automaticamente
+O CD4 tem relatórios de sumário/geografia/laboratório e três populações de pacientes; reservar o namespace não publica automaticamente
 outros endpoints CrAg/TB-LAM ou dados individuais.
 
 ## Limites dos papéis de leitura

@@ -16,7 +16,7 @@ clínicos de AD já precisam das fontes EPTS durante esta fase.
 
 | Área | Existe | Falta antes de publicar |
 | --- | --- | --- |
-| AD | [Dois agregados CD4 e pacientes protegidos](cd4-api.md) em 3.0.0, bind `ad`/`DB_HIV_AD`, política AD explícita e testes SQL nativos; [SQL candidato](../sql/ad/README.md) dos outros ensaios | Aceitar CD4 inicial e implementar TB-LAM/CrAg; fechar fontes clínicas |
+| AD | [42 relatórios CD4 e pacientes protegidos](cd4-api.md) em 4.0.0, bind `ad`/`DB_HIV_AD`, política AD explícita e testes SQL nativos; [SQL candidato](../sql/ad/README.md) dos outros ensaios | Aceitar CD4 inicial e implementar TB-LAM/CrAg; fechar fontes clínicas |
 | EPTS | Reports actualmente no Metabase, segundo o utilizador | URL/IDs, consultas, filtros, motor/fonte, resultados de referência e política de acesso |
 
 Não foram recebidos IDs/SQL de reports EPTS nesta preparação. Não existe
@@ -85,7 +85,7 @@ para sinalizar um módulo como implementado.
 ## Permissões AD: fechar antes da primeira rota
 
 O papel persistido `ad` e o prefixo legado já existem em
-[auth/roles.py](../auth/roles.py), mas a política Clerk conhece só três dashboards.
+[auth/roles.py](../auth/roles.py), e a política Clerk conhece VL/EID/TB/AD, com AD explícito e sem serviços.
 Adicionar uma rota não instala automaticamente a pipeline de autenticação.
 
 Na entrega de acesso AD, rever em conjunto:

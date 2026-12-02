@@ -1,6 +1,6 @@
 # API AD — proposta de endpoints, controladores e serviços
 
-Estado: **três rotas CD4 implementadas em 3.0.0; restantes rotas propostas**.
+Estado: **42 GET CD4 implementados em 4.0.0; restantes ensaios/rotas clínicas propostos**.
 O [contrato CD4 corrigido](cd4-api.md) fecha os campos/nomes/filtros da primeira versão;
 este documento conserva a proposta para as entregas seguintes. As imagens e o
 Power BI são referências para os dados da API. A entrega é backend: SQL,
@@ -36,7 +36,9 @@ substituem os subconjuntos da cascata. A query SQL candidata actual prepara a
 cascata e CD4; os serviços isolados TB-LAM/CrAg precisarão de queries próprias
 quando fechar o contrato do ensaio.
 
-Os **dois agregados e o drill-down de pacientes CD4** estão implementados após AD-02 e aprovação inicial.
+Os relatórios CD4 de **sumário, unidades e laboratórios**, com distribuições e
+três populações de pacientes protegidos, estão implementados. O
+[contrato CD4](cd4-api.md) lista os 42 GET, datas internas e unidades de contagem.
 Registar cada conjunto só quando tiver serviço e testes. Séries mensais próprias
 TB-LAM/CrAg serão acrescentadas se existir necessidade de consumo confirmada.
 
@@ -50,9 +52,7 @@ validação AD própria, preservando o contrato dos domínios actuais.
 | `interval_dates` | Opcional (janela comum de 12 meses); quando indicado, duas datas ISO `YYYY-MM-DD`, lista ou separadas por vírgula como no parser comum; rejeitar inválido/invertido antes da query |
 | `province`, `district` | Opcionais, repetíveis; filtros parametrizados com consistência da hierarquia |
 | `health_facility` | Nome exacto de RequestingFacilityName, como nos outros módulos |
-| `facility_type` | Agregação `province`, `district` ou `health_facility`; validar enum |
-| `disaggregation` | Falso mantém o nível (província por defeito); verdadeiro desce província/distrito/unidade |
-| `age_group` | Opcional: `lt15`, `ge15`; omisso inclui idade desconhecida com qualidade explicitada |
+| `lab_code` | Código(s) do laboratório, só em `laboratories` |
 | `specimen_type` | No CrAg isolado: `serum` ou `csf`, obrigatório para evitar mistura de amostras |
 | `art_status` | Só nas rotas clínicas após confirmar categorias/fonte; rejeitar numa rota que ainda não o suporte |
 
@@ -60,6 +60,14 @@ Proposta: datas do cliente inclusivas; serviço converte o último dia para
 início do seguinte e executa SQL com fim exclusivo. Exemplo: cliente
 `2026-10-01,2026-10-31`; SQL `20261001`/`20261101`. Confirmar no contrato final
 e no Swagger. O script manual já recebe explicitamente fim exclusivo.
+
+CD4 4.0.0 aceita apenas intervalo/localização, mais código de laboratório
+quando aplicável. Sem província, devolver todas as províncias da fonte,
+incluindo locais sem eventos no intervalo. Campos vazios são ausência de filtro.
+A selecção de província/distrito determina o nível nas páginas de unidades;
+o sumário de amostras permanece por província, e laboratórios por código/nome.
+Não há `date_basis`, `test_date_basis`, `facility_type`, `disaggregation` ou
+`age_group` nos requests CD4. Idade/sexo/amostra são relatórios próprios.
 
 Campo de data, chave de pessoa, coluna CD4, limiares e mapas são definições
 do **servidor/indicador**. Não expor `AcceptCandidateRules`, SQL, nomes de
@@ -69,10 +77,13 @@ serão fechados com a fonte e testes de volume. Parâmetros não suportados → 
 ## Respostas
 
 O [contrato CD4 corrigido](cd4-api.md) prevalece: array de agregados com
-`requesting_facility`, província por defeito e desagregação para distrito/US.
+`requesting_facility`, província por defeito e drill-down para distrito/US.
 Pacientes usam o envelope paginado comum. O envelope inicial `data/meta/totals`
 foi retirado. Registos: `RegisteredDateTime`; testes: `AnalysisDateTime` ou
-`AuthorisedDateTime`; resultado final: `CD4FinalResult`, sem fallback.
+`AuthorisedDateTime` em relatórios distintos, sem selector público;
+resultado final: `CD4FinalResult`, sem fallback. Os relatórios de registos
+contam linhas; os sumários de utentes distintos são separados. CD4 baixo usa
+células/mm³, não cópias/ml nem positividade.
 
 Séries acrescentam `year`/`month`; nunca somar pessoas entre meses para obter
 distincts do período. Percentagens com duas casas, denominador zero → null.
@@ -120,6 +131,9 @@ iguais entre totais/séries/cascatas, sem média de taxas.
 Primeiros endpoints: MINOR **2.2.0**, com README/Swagger/changelog e nenhuma
 migração nova. A preparação de acesso foi 2.1.6 (167 operações); a entrega CD4
 passou a 169 operações. A correcção 3.0.0 acrescenta pacientes
-e passa a 170, substituindo o envelope CD4, resultado e datas iniciais. O contrato CD4 fechado prevalece sobre os exemplos
+e passou a 170, substituindo o envelope CD4, resultado e datas iniciais.
+A reorganização **4.0.0** acrescenta 39 GET e passa a **209 operações**:
+42 CD4, com parâmetros mínimos e datas pertencentes aos serviços. Os
+contratos VL/EID/TB não mudam. O contrato CD4 fechado prevalece sobre os exemplos
 iniciais de resposta e nomes propostos acima. Branch
 isolada → testes → merge `izi`; utilizador valida e integra depois em `dev`.

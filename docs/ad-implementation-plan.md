@@ -1,8 +1,8 @@
 # Plano de implementação de doenças avançadas — AD
 
-Estado: **AD-03 corrigida: dois agregados CD4 e drill-down protegido;
+Estado: **CD4 reorganizado no padrão VL/DPI/TB: 42 GET com datas internas;
 aguarda aceitação do utilizador antes de TB-LAM**.
-Base técnica: contrato da API 3.0.0, [guia de módulos](module-integration.md)
+Base técnica: contrato da API 4.0.0, [guia de módulos](module-integration.md)
 e [roteiro de integração/publicação](release-checklist.md). O
 [contrato CD4 corrigido](cd4-api.md) substitui a primeira entrega: resultado
 CD4FinalResult, datas de registo/teste separadas e estruturas comuns. As regras clínicas pendentes estão
@@ -20,7 +20,7 @@ Já existem:
 
 - [CrAg](../hiv/ad/crag/), [TB-LAM](../hiv/ad/tblam/) e
   [CD4](../hiv/ad/cd4/); CD4 já tem projecção de dados, serviços, controladores
-  e três rotas; CrAg/TB-LAM mantêm pacotes vazios;
+  e 42 rotas; CrAg/TB-LAM mantêm pacotes vazios;
 - bind SQLAlchemy `ad`, configurado por `DB_HIV_AD`, e papel legado `ad`;
 - pipeline autenticada, controlo de pacientes, cache, auditoria e testes comuns;
 - [registo único de rotas](../utilities/route_registry.py) e
@@ -65,6 +65,7 @@ Não enviar credenciais, nomes ou identificadores reais de pacientes.
 | AD-02 | `feat/ad-access-policy` | Política AD nos dois modos e preparação dos testes SQL | Sem ampliação implícita de acesso; casos positivos/negativos aprovados |
 | AD-03 | `feat/ad-cd4-first-indicators` | Dois primeiros agregados CD4, do modelo ao Swagger | Pedidos/resultados, unidades/regras, paridade e autorização HTTP aprovados |
 | AD-03 correcção | `fix/cd4-contract-drilldown-dates` | Estruturas comuns, modelo completo, CD4FinalResult, datas próprias e pacientes protegidos; API 3.0.0 | Testes e contrato verificados antes de merge em izi; aceitação pessoal antes de dev/TB-LAM |
+| CD4 relatórios | `feat/cd4-production-reporting` | API 4.0.0: sumário, unidades e laboratórios, datas internas, pedidos mínimos, locais sem movimento e novos indicadores | Testes SQL nativos e contrato antes de izi; aceitação antes de TB-LAM |
 | AD-04 | `feat/ad-tblam-first-indicators` | Primeiro conjunto TB-LAM completo | Mesmos controlos, com fixtures e contrato próprios |
 | AD-05 | `feat/ad-crag-first-indicators` | Primeiro conjunto CrAg e cascatas com os ensaios anteriores | Amostras, ligação/elegibilidade e resultados de referência comprovados |
 

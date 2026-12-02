@@ -1,4 +1,4 @@
-﻿"""Published CD4 routes on the explicit disposable SQL Server 2014 target."""
+"""Published CD4 routes on the explicit disposable SQL Server 2014 target."""
 from datetime import datetime
 
 from flask_restful import Api
@@ -13,6 +13,8 @@ from hiv.ad.cd4.routes import cd4_routes
 from tests.test_sqlserver_auth_usage import add_account, clerk_headers, sqlserver_api
 from usage.models import PatientAccessLog
 
+TESTED_PATIENT = "/hiv/ad/cd4/patients/tested_by_facility/"
+VALIDATED_PATIENT = "/hiv/ad/cd4/patients/validated_by_facility/"
 URL = "/hiv/ad/cd4/summary/indicators/"
 MONTHLY = "/hiv/ad/cd4/summary/indicators_by_month/"
 PATIENT = "/hiv/ad/cd4/patients/by_facility/"
@@ -97,30 +99,20 @@ def test_cd4_native_months_and_period_distincts(cd4_api):
     assert body[1]["low_cd4_percent"] is None
 
 
-@pytest.mark.parametrize("age_group,expected", [(None, 4), ("lt15", 1), ("ge15", 1)])
-def test_cd4_native_age_filters(cd4_api, age_group, expected):
-    for patient, age in (("young", 14), ("adult", 15), ("unknown", None), ("bad", -1)):
-        add(cd4_api, patient, "100", age=age)
-    response = get(cd4_api, **({"age_group": age_group} if age_group else {}))
-    assert response.status_code == 200
-    assert total(response.get_json(), "registered_patients") == expected
-
-
-@pytest.mark.parametrize("level", ["province", "district", "health_facility"])
-def test_cd4_native_geography_grouping_and_filter_before_version(cd4_api, level):
+def test_cd4_native_geography_grouping_and_filter_before_version(cd4_api):
     add(cd4_api, "moving-person", "100", "2026-10-01", province="Niassa", district="North")
     add(cd4_api, "moving-person", "200", "2026-10-02", province="Maputo", district="South")
     add(cd4_api, "other", "150", province="Niassa", district="North")
-    response = get(cd4_api, facility_type=level)
+    response = get(cd4_api)
     assert response.status_code == 200, response.data
     body = response.get_json()
     assert len(body) == 2 and total(body, "registered_patients") == 2
     filtered = get(cd4_api, province="Niassa", district="North", health_facility="Health Centre").get_json()
     assert total(filtered, "registered_patients") == total(filtered, "low_cd4_patients") == 2
     assert get(cd4_api, health_facility="US1").get_json() == []  # names, not codes
-    drill = get(cd4_api, province="Niassa", disaggregation="true").get_json()
+    drill = get(cd4_api, province="Niassa").get_json()
     assert drill[0]["requesting_facility"] == "North"
-    drill = get(cd4_api, district="North", facility_type="district", disaggregation="yes").get_json()
+    drill = get(cd4_api, district="North").get_json()
     assert drill[0]["requesting_facility"] == "Health Centre"
 
 
@@ -166,8 +158,8 @@ def test_cd4_native_independent_registration_analysis_authorisation_dates(cd4_ap
     assert september["result_available_percent"] == 50 and september["low_cd4_percent"] == 100
     october = get(cd4_api).get_json()[0]
     assert (october["registered_patients"], october["tested_patients"]) == (1, 0)
-    authorised = get(cd4_api, test_date_basis="authorised").get_json()[0]
-    assert (authorised["registered_patients"], authorised["low_cd4_patients"]) == (1, 2)
+    authorised = get(cd4_api, "/hiv/ad/cd4/summary/validated_samples/").get_json()[0]
+    assert (authorised["validated"], authorised["low_cd4"]) == (2, 2)
     monthly = get(cd4_api, MONTHLY, "2026-08-01,2026-10-31").get_json()
     assert [r["registered_patients"] for r in monthly] == [2, 0, 1]
     assert [r["tested_patients"] for r in monthly] == [0, 2, 0]
@@ -186,11 +178,11 @@ def test_cd4_native_patient_drilldown_paging_permissions_audit_and_revocation(cd
     # Human AD grant plus patientData works independently of a stored Admin role.
     if enforced:
         human = clerk_headers("sql-cd4", dashboards=["ad"], patientData=True)
-        assert get(app, PATIENT, headers=human, date_basis="analysis").get_json()["total_count"] == 3
+        assert get(app, TESTED_PATIENT, headers=human).get_json()["total_count"] == 3
     add_account("svc-sqlserver-service", "Admin", username="sqlserver-service")
     service_token = create_access_token(identity="svc-sqlserver-service", additional_claims={"user_name": "sqlserver-service"})
     assert get(app, PATIENT, headers={"Authorization": "Bearer " + service_token}).status_code == 403
-    response = get(app, PATIENT, headers=authorized, date_basis="analysis", province="Maputo",
+    response = get(app, TESTED_PATIENT, headers=authorized, province="Maputo",
                    district="District", health_facility="Health Centre", per_page="1")
     assert response.status_code == 200, response.data
     body = response.get_json()
@@ -199,19 +191,19 @@ def test_cd4_native_patient_drilldown_paging_permissions_audit_and_revocation(cd
     assert body["data"][0]["name"] == "Synthetic Patient"
     assert body["data"][0]["analysis_date"].startswith("2026-10-04")
     assert get(app, PATIENT, headers=authorized).get_json()["total_count"] == 0
-    low = get(app, PATIENT, headers=authorized, date_basis="analysis", result_type="low").get_json()
+    low = get(app, TESTED_PATIENT, headers=authorized, result_type="low").get_json()
     assert low["total_count"] == 1 and low["data"][0]["result"] == "150"
-    capped = get(app, PATIENT, headers=authorized, date_basis="authorised", per_page="1000").get_json()
+    capped = get(app, VALIDATED_PATIENT, headers=authorized, per_page="1000").get_json()
     assert capped["per_page"] == 500 and capped["total_count"] == 3
     for invalid in ({"page": "0"}, {"per_page": "-1"}, {"page": "x"},
                     {"date_basis": "CreatedAt"}, {"result_type": "positive"}):
         assert get(app, PATIENT, headers=authorized, **invalid).status_code == 400
     logs = PatientAccessLog.query.filter_by(user_id="sql-cd4-admin").all()
-    assert any((entry.dashboard, entry.endpoint, entry.row_count) == ("ad", PATIENT, 1) for entry in logs)
+    assert any((entry.dashboard, entry.endpoint, entry.row_count) == ("ad", TESTED_PATIENT, 1) for entry in logs)
     assert "Synthetic Patient" not in caplog.text
     db.session.get(User, "sql-cd4-admin").is_active = False
     db.session.commit()
-    assert get(app, PATIENT, headers=authorized, date_basis="analysis").status_code == 401
+    assert get(app, TESTED_PATIENT, headers=authorized).status_code == 401
     assert get(app).status_code == 200  # other active account still works
 
 
@@ -219,7 +211,7 @@ def test_cd4_native_patient_filter_applied_after_latest_version(cd4_api):
     add(cd4_api, "changed-result", "100", "2026-10-01")
     add(cd4_api, "changed-result", "250", "2026-10-02")
     headers = clerk_headers("sql-cd4", dashboards=["ad"], patientData=True)
-    body = get(cd4_api, PATIENT, headers=headers, date_basis="analysis", result_type="low").get_json()
+    body = get(cd4_api, TESTED_PATIENT, headers=headers, result_type="low").get_json()
     assert body["total_count"] == 0
-    body = get(cd4_api, PATIENT, headers=headers, date_basis="analysis", result_type="available").get_json()
+    body = get(cd4_api, TESTED_PATIENT, headers=headers, result_type="available").get_json()
     assert body["total_count"] == 1 and body["data"][0]["result"] == "250"

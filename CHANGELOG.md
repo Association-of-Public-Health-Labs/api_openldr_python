@@ -1,5 +1,35 @@
 # Histórico de versões da OpenLDR API
 
+## 4.0.0 — CD4 no padrão dos módulos em produção — 02/12/2026
+
+- CD4 organizado em `summary`, `facilities`, `laboratories` e `patients`:
+  **42 GET CD4**, **209 operações na API**. Restantes módulos preservados.
+- Requests com intervalo de datas e localização; laboratórios também aceitam
+  código. Província vazia significa todas as províncias da fonte. Totais e
+  séries mantêm locais sem movimento; distrito/US seguem a localização
+  seleccionada, sem controlar a desagregação por parâmetros adicionais.
+- Datas internas fixas: registos/rejeições por RegisteredDateTime, análises
+  por AnalysisDateTime, validações/TAT por AuthorisedDateTime. Pacientes têm
+  rotas separadas para essas populações; autorização e auditoria mantidas.
+- Novos relatórios de registos de amostras e séries mensais, sexo, idade,
+  tipo de amostra, faixas CD4, motivos de rejeição, TAT e dados por província
+  para mapa. Agrupamentos SQL simples; não carregam pacientes para agregar.
+- Resultado exclusivamente CD4FinalResult; baixo <200 células/mm³. Não se
+  confunde com cópias/ml, supressão ou positividade. Os relatórios de amostras
+  contam linhas da fonte; os sumários de utentes distintos permanecem separados.
+- Modelo completo de 108 colunas preservado; sem migração ou alteração da
+  fonte clínica. Swagger, README, contratos e guias actualizados.
+- Validação: **3 655 aprovados, um skip EID anterior; 99/99 casos SQL nativos
+  aprovados**. Contrato Swagger 4.0.0/209 operações, sem problemas. Testes
+  dirigidos CD4: **161 aprovados, incluindo 56 SQL nativos**. Alvo de teste
+  inspeccionado vazio após rollback; detalhes no [guia CD4](docs/cd4-api.md).
+
+**MAJOR:** retirar `date_basis`, `test_date_basis`, `facility_type`,
+`disaggregation` e `age_group` dos requests CD4. A data pertence ao serviço e
+o cliente escolhe o relatório do evento. Conservar as migrações anteriores
+de contas/utilização antes da API; validar em teste e em izi antes de dev.
+Ver [contrato, exemplos e limites CD4](docs/cd4-api.md).
+
 ## 3.0.0 — correcção do contrato CD4 — 01/12/2026
 
 - Após revisão do utilizador, os dois agregados CD4 devolvem listas com

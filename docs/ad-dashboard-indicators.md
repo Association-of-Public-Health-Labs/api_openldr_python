@@ -13,7 +13,8 @@ codificar nas queries nem prova de paridade com as fontes laboratoriais.
 Estado original AD-01: SQL laboratorial candidato, sem endpoints publicados
 na versão 2.1.5. O utilizador aprovou depois as regras iniciais CD4 em
 01/12/2026. AD-02 preparou o acesso em 2.1.6 e AD-03 implementou CD4 em 2.2.0.
-A correcção **3.0.0** publica [dois agregados e pacientes protegidos](cd4-api.md).
+A reorganização **4.0.0** publica [relatórios completos CD4 e pacientes protegidos](cd4-api.md),
+com datas internas por evento e parâmetros mínimos.
 Este inventário conserva a referência
 das imagens; ligação EPTS, TB-LAM e CrAg continuam pendentes de fecho.
 

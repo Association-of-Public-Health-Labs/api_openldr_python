@@ -58,7 +58,6 @@ def test_cd4_denies_missing_token_and_other_dashboard_before_query(client, persi
     {"interval_dates": RANGE, "age_group": "unknown"},
     {"interval_dates": RANGE, "disaggregation": "invalid"},
     {"interval_dates": RANGE, "facility_type": ""},
-    {"interval_dates": RANGE, "province": " "},
     {"interval_dates": RANGE, "health_facility": ["A", "B"]},
     {"interval_dates": RANGE, "age_group": ["lt15", "ge15"]},
     {"interval_dates": RANGE, "facility_type": "unknown"},
@@ -74,9 +73,8 @@ def test_cd4_invalid_filters_are_400_without_clinical_query(client, persisted_us
 
 def test_cd4_strict_date_and_filter_normalization():
     params = parse_params({"interval_dates": [" 2026-10-01 ", "2026-10-31"],
-                           "province": [" Maputo ", "Maputo"], "disaggregation": "true",
-                           "facility_type": "district", "age_group": "ge15"})
-    assert params.provinces == ("Maputo",) and params.group_by == "health_facility"
+                           "province": [" Maputo ", "Maputo"]})
+    assert params.provinces == ("Maputo",) and params.group_by == "district"
     for dates in ("20261001,20261031", "1752-12-31,1753-01-01", "2026-01-01,", "2026-01-01,2026-01-01,extra"):
         with pytest.raises(InvalidParameter):
             parse_params({"interval_dates": dates})
@@ -146,11 +144,11 @@ def test_cd4_actual_patient_route_permissions(app, client, persisted_user, monke
 
 def test_cd4_default_dates_province_and_drilldown():
     assert parse_params({}).group_by == "province"
-    assert parse_params({"disaggregation": "yes"}).group_by == "district"
-    assert parse_params({"facility_type": "district", "disaggregation": "1"}).group_by == "health_facility"
-    assert parse_params({"facility_type": "health_facility"}).group_by == "health_facility"
+    assert parse_params({"province": "Maputo"}).group_by == "district"
+    assert parse_params({"district": "District"}).group_by == "health_facility"
+    assert parse_params({"health_facility": "Health Centre"}).group_by == "health_facility"
     assert parse_params({"province": ["Niassa, Maputo", "Niassa"]}).provinces == ("Niassa", "Maputo")
-    with patch("hiv.ad.cd4.services.cd4_summary.coerce_interval_dates",
+    with patch("hiv.ad.cd4.services.cd4_common.coerce_interval_dates",
                return_value=["2024-02-01", "2025-02-01"]):
         assert (parse_params({}).end - parse_params({}).start).days == 366
 
