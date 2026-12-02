@@ -595,3 +595,24 @@ def facility_tested_samples_pregnant_by_facility_service(req_args):
 def facility_tested_samples_breastfeeding_by_facility_service(req_args):
     """Tested samples for breastfeeding women per location."""
     return _special_population_by_facility(req_args, breastfeeding_filter())
+
+
+# Grouped test reports share classification and SQL aggregation.
+
+
+def facility_tested_samples_by_specimen_type_service(req_args):
+    params = parse_vl_params(req_args)
+    forbidden = _facility_level_forbidden(req_args, params)
+    if forbidden:
+        return forbidden
+    from hiv.vl.services.vl_test_dimensions import grouped_test_counts_service
+    return grouped_test_counts_service(req_args, scope="facility", dimension="specimen")
+
+
+def facility_tested_samples_by_equipment_service(req_args):
+    params = parse_vl_params(req_args)
+    forbidden = _facility_level_forbidden(req_args, params)
+    if forbidden:
+        return forbidden
+    from hiv.vl.services.vl_test_dimensions import grouped_test_counts_service
+    return grouped_test_counts_service(req_args, scope="facility", dimension="equipment")

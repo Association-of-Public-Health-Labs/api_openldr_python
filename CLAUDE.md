@@ -112,6 +112,16 @@ explicit human grant. SERVICE_DASHBOARDS and initial migration grants remain
 vl/eid/tb, never implicitly include ad. Services cannot access AD in either mode.
 Do not publish additional clinical AD/EPTS routes before approved source/indicator contracts.
 
+VL 4.1.0 adds six tested_samples_by_specimen_type/equipment reports in the
+existing summary/facilities/laboratories areas. See [mapping contract](docs/vl-test-dimensions.md).
+Mappings live in vl_dimension_groups.py, shared by one grouped SQL query helper.
+Use AnalysisDateTime with whole inclusive days; count source rows, not people.
+SAT must use its LIMS description (Plasma versus Sangue Total), never code alone.
+Unmapped/empty/inconsistent values remain explicit groups; do not guess analyzer
+families from prefixes such as COBAS. Maps use static SQL literals only to avoid
+pyodbc GROUP BY bind error 8120; request filters stay bound. Existing report
+contracts and the legacy health-facility Admin gate remain unchanged.
+
 All modules follow the same architecture. **Use TB GeneXpert (`tb/gxpert/`) as the reference implementation** when creating new modules.
 
 ### Layer Responsibilities

@@ -1,4 +1,8 @@
-﻿# CD4 — relatórios no padrão dos módulos em produção (API 4.0.0)
+# CD4 — relatórios no padrão dos módulos em produção (contrato 4.0.0)
+
+Contrato mantido na API 4.1.0; essa versão acrescenta apenas
+[relatórios VL por amostra/equipamento](vl-test-dimensions.md). A evidência
+histórica abaixo corresponde à entrega CD4 4.0.0.
 
 A API CD4 passa a usar as áreas `summary`, `facilities`, `laboratories` e
 `patients`, como VL/DPI/TB. Esta entrega substitui a selecção pública da data

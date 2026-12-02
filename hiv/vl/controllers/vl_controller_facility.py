@@ -1,3 +1,8 @@
+
+from hiv.vl.services.vl_services_facilities import (
+    facility_tested_samples_by_specimen_type_service,
+    facility_tested_samples_by_equipment_service,
+)
 from flask_restful import Resource
 
 from hiv.vl.services.vl_services_facilities import (
@@ -516,3 +521,81 @@ class VlFacilityTestedSamplesBreastfeedingByFacility(Resource):
                 description: An Error Occurred
         """
         return _endpoint(facility_tested_samples_breastfeeding_by_facility_service)
+
+
+class VlFacilityTestedSamplesBySpecimenType(Resource):
+    def get(self):
+        """Analysed VL tests by specimen type.
+        ---
+        tags: [HIV Viral Load/Facilities]
+        description: >
+          Counts source rows with AnalysisDateTime in the inclusive date interval,
+          independent of result availability. Date selection and mappings are
+          internal. Grouping: requesting province/district/facility and group.
+          No conventional-laboratory default exclusion. Blank/padded codes are
+          normalized; unknown, other and inconsistent specimen groups remain
+          visible so group totals conserve the analysed population. SAT is
+          classified using its LIMS description. No patient identifiers.
+        parameters:
+          - $ref: '#/parameters/IntervalDates'
+          - $ref: '#/parameters/ProvinceParameter'
+          - $ref: '#/parameters/DistrictParameter'
+          - $ref: '#/parameters/HealthFacilityParameter'
+          - $ref: '#/parameters/FacilityType'
+          - $ref: '#/parameters/DisaggregationParameter'
+          - $ref: '#/parameters/LabCodeParameter'
+          - $ref: '#/parameters/AgeRangeParameter'
+        responses:
+          200:
+            description: Array of aggregate counts; no data returns [].
+            schema:
+              $ref: '#/definitions/VlTestsBySpecimenType'
+          400:
+            description: Invalid request filters.
+          401:
+            description: Missing/invalid token or missing/inactive account.
+          403:
+            description: No VL permission; legacy health-facility reports require Admin.
+          500:
+            description: An error occurred.
+        """
+        return run_reporting_endpoint(_parser.parse_args, facility_tested_samples_by_specimen_type_service)
+
+
+class VlFacilityTestedSamplesByEquipment(Resource):
+    def get(self):
+        """Analysed VL tests by equipment.
+        ---
+        tags: [HIV Viral Load/Facilities]
+        description: >
+          Counts source rows with AnalysisDateTime in the inclusive date interval,
+          independent of result availability. Date selection and mappings are
+          internal. Grouping: requesting province/district/facility and group.
+          No conventional-laboratory default exclusion. Blank/padded codes are
+          normalized; unknown, other and inconsistent specimen groups remain
+          visible so group totals conserve the analysed population. SAT is
+          classified using its LIMS description. No patient identifiers.
+        parameters:
+          - $ref: '#/parameters/IntervalDates'
+          - $ref: '#/parameters/ProvinceParameter'
+          - $ref: '#/parameters/DistrictParameter'
+          - $ref: '#/parameters/HealthFacilityParameter'
+          - $ref: '#/parameters/FacilityType'
+          - $ref: '#/parameters/DisaggregationParameter'
+          - $ref: '#/parameters/LabCodeParameter'
+          - $ref: '#/parameters/AgeRangeParameter'
+        responses:
+          200:
+            description: Array of aggregate counts; no data returns [].
+            schema:
+              $ref: '#/definitions/VlTestsByEquipment'
+          400:
+            description: Invalid request filters.
+          401:
+            description: Missing/invalid token or missing/inactive account.
+          403:
+            description: No VL permission; legacy health-facility reports require Admin.
+          500:
+            description: An error occurred.
+        """
+        return run_reporting_endpoint(_parser.parse_args, facility_tested_samples_by_equipment_service)

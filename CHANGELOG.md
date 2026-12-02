@@ -1,5 +1,33 @@
 # Histórico de versões da OpenLDR API
 
+## 4.1.0 — VL por tipo de amostra e equipamento — 02/12/2026
+
+- Seis GET novos: `tested_samples_by_specimen_type/` e
+  `tested_samples_by_equipment/` em `summary`, `facilities` e `laboratories`.
+  API com **215 operações**. Não altera os relatórios existentes ou CD4.
+- Contagem de linhas analisadas por AnalysisDateTime, ambos os dias incluídos,
+  filtros comuns VL e agrupamento nacional, geográfico ou por laboratório.
+  Sem exclusão implícita de equipamentos/laboratórios PoC.
+- Amostras: PL/PSC/SAT-Plasma, DBS com as duas descrições fornecidas,
+  SAT-Sangue Total/SA. SAT requer descrição; combinações inconsistentes,
+  códigos não mapeados e campos vazios permanecem grupos explícitos.
+- Equipamentos: grupos C6800, Alinity, Panther, m2000, m-PIMA/PIMA e GeneXpert
+  com todos os aliases indicados. Outros códigos não são classificados por prefixo.
+- Inspecção real, apenas de leitura, de schema/códigos/descrições na fonte VL;
+  confirmados os dois usos de SAT. Expressões finais verificadas na fonte,
+  conservando a população analisada nas duas dimensões. Sem dados de pacientes.
+- Mapeamento e queries partilhados, GROUP BY com literais estáticos, filtros
+  parametrizados, autenticação/conta activa/cache e Admin legado por US preservados.
+  Swagger, README e [guia dos relatórios VL](docs/vl-test-dimensions.md) actualizados.
+- Validação final: **3 714 aprovados, um skip EID anterior; 113/113 casos SQL
+  nativos aprovados**. Testes dirigidos: **115 aprovados, 14 SQL nativos**.
+  Contrato: **4.1.0, 215 operações**, sem problemas. Alvo descartável vazio
+  após rollback; consultas adicionais à fonte real foram apenas SELECT.
+
+MINOR aditivo, sem migração. Manter as migrações anteriores de contas/utilização
+antes da API, validar em teste/izi e reiniciar os workers. `dev` continua para
+integração pessoal do utilizador após aceitação.
+
 ## 4.0.0 — CD4 no padrão dos módulos em produção — 02/12/2026
 
 - CD4 organizado em `summary`, `facilities`, `laboratories` e `patients`:

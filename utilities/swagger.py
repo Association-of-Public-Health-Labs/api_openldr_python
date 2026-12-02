@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 from auth.roles import CANONICAL_ROLES
 from hiv.ad.cd4.swagger import AD_DEFINITIONS, AD_PARAMETERS
 from utilities.api_version import API_VERSION
+from hiv.vl.swagger_dimensions import VL_DIMENSION_DEFINITIONS
 
 _SWAGGER_PROFILES = {
     "izi": ("localhost:5000", ("http", "https")),
@@ -29,6 +30,12 @@ _BASE_SWAGGER_TEMPLATE = {
         "description": (
             "OpenLDR epidemiological and laboratory reporting API."
             f"\n\n## What's new in {API_VERSION}\n\n"
+            "- Six new VL test-count reports: tested_samples_by_specimen_type/ and "
+            "tested_samples_by_equipment/ in summary, facilities and laboratories. "
+            "AnalysisDateTime and whole inclusive days are internal rules. Shared "
+            "groups include SAT disambiguation by specimen description, requested "
+            "equipment families, and explicit other/unknown/inconsistent buckets. "
+            "No patient identifiers, new migration or changes to existing reports.\n"
             "- CD4 follows the production summary/facilities/laboratories structure. "
             "Provide only interval_dates and relevant location/lab filters. Blank "
             "province means all source provinces, including zero-event locations. "
@@ -918,6 +925,7 @@ _BASE_SWAGGER_TEMPLATE = {
 
 _BASE_SWAGGER_TEMPLATE["parameters"].update(AD_PARAMETERS)
 _BASE_SWAGGER_TEMPLATE["definitions"].update(AD_DEFINITIONS)
+_BASE_SWAGGER_TEMPLATE["definitions"].update(VL_DIMENSION_DEFINITIONS)
 _BASE_SWAGGER_TEMPLATE["tags"].append({"name": "HIV Advanced Disease/CD4", "description": "CD4 geographic aggregates and authorized patient drill-down."})
 for _section in ("Summary", "Facilities", "Laboratory"):
     _BASE_SWAGGER_TEMPLATE["tags"].append({"name": "HIV Advanced Disease/CD4 " + _section, "description": "CD4 " + _section.lower() + " reports with fixed internal dates."})
