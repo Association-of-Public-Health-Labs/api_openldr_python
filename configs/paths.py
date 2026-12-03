@@ -2,6 +2,7 @@ import os
 import platform
 import configparser
 from pathlib import Path
+from urllib.parse import quote_plus
 
 import pyodbc
 from sqlalchemy.engine import URL
@@ -102,7 +103,9 @@ CLERK_AUTHORIZED_PARTIES = get_config(
 # API service accounts
 # -----------------------------
 # Comma-separated user_name values allowed to POST /auth/login when PERMISSIONS_ENFORCED is on.
-API_SERVICE_ACCOUNTS = get_config("Auth", "api_service_accounts", "API_SERVICE_ACCOUNTS")
+API_SERVICE_ACCOUNTS = get_config(
+    "Auth", "api_service_accounts", "API_SERVICE_ACCOUNTS"
+)
 
 
 # -----------------------------
@@ -177,6 +180,10 @@ SQL_CONNECTION_OPTIONS = {
 # -----------------------------
 # SQLAlchemy URL Builder
 # -----------------------------
+# def make_url(user, pwd, host, db):
+#     return f"mssql+pyodbc://{user}:{pwd}@{host}/{db}?driver=ODBC+Driver+18+for+SQL+Server"
+
+
 def make_url(user, pwd, host, db):
     connection_string = build_odbc_connection_string(user, pwd, host, db)
 
